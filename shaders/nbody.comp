@@ -1,0 +1,111 @@
+#version 430 core
+layout(local_size_x = 256) in; // Hilos por grupo
+
+struct Particle {
+    vec4 pos; // xyz = posición, w = masa
+    vec4 vel; // xyz = velocidad, w = padding
+};
+
+layout(std430, binding = 0) buffer PosBuffer {
+    Particle particles[];
+};
+
+// Uniforms para controlar la simulación desde C++
+uniform float dt;           // Delta time (paso de tiempo)
+uniform float softening;    // Evitar división por cero
+uniform float gravity;      // Constante gravitacional
+uniform int numParticles;   // Cantidad total
+uniform bool darkMatterEnabled; // Activar materia oscura
+uniform float darkMatterMass;   // Masa total del halo
+uniform float darkMatterScaleRadius; // Radio de escala del halo (NFW)
+
+// Memoria compartida: Súper rápida, visible para todo el grupo de 256 hilos
+shared vec4 sharedPos[256];
+
+void main() {
+    uint id = gl_GlobalInvocationID.x;
+    if (id >= numParticles) return;
+
+    vec3 myPos = particles[id].pos.xyz;
+    vec3 acc = vec3(0.0);
+
+    // --- LEY DE GRAVITACIÓN (Mecánica Traslacional) ---
+    // F = G * m1 * m2 / r^2
+    // a = F / m1  ->  a = G * m2 / r^2
+    
+    // Recorremos todas las partículas en "baldosas" (tiles) de 256
+    for (int tile = 0; tile < numParticles; tile += 256) {
+        
+        // 1. Cargar baldosa a memoria compartida (Cooperativo)
+        uint localIdx = gl_LocalInvocationID.x;
+        if (tile + localIdx < numParticles) {
+            sharedPos[localIdx] = particles[tile + localIdx].pos;
+        } else {
+            sharedPos[localIdx] = vec4(0.0); // Padding si sobra espacio
+        }
+        
+        barrier(); // Esperar a que todos los hilos carguen la memoria
+        memoryBarrierShared();
+
+        // 2. Calcular fuerzas contra esta baldosa
+        for (int i = 0; i < 256; i++) {
+            vec4 other = sharedPos[i];
+            vec3 diff = other.xyz - myPos;
+            float distSq = dot(diff, diff);
+            
+            // Softening: evita singularidad cuando r -> 0
+            // Forma estándar: r^2 + epsilon^2 (softening como distancia mínima)
+            float softSq = softening * softening;
+            float distSqSoft = distSq + softSq;
+            float dist = sqrt(distSqSoft);
+            
+            // Fuerza gravitacional: F = G * m1 * m2 / r^2
+            // Aceleración: a = F / m1 = G * m2 / r^2
+            // Vector de aceleración: a = G * m2 * r_hat / r^2 = G * m2 * r_vec / r^3
+            if (dist > 0.001 && other.w > 0.0) { // Evitar auto-interacción y partículas sin masa
+                float f = (gravity * other.w) / (distSqSoft * dist);
+                acc += diff * f;
+            }
+        }
+        barrier(); // Esperar antes de cargar la siguiente baldosa
+    }
+
+    // --- MATERIA OSCURA: Halo NFW (Navarro-Frenk-White) ---
+    // Si está activada, agrega fuerza adicional del halo de materia oscura
+    // Perfil NFW: M(r) = M_total * (ln(1 + r/rs) - (r/rs)/(1 + r/rs)) / (ln(1 + c) - c/(1 + c))
+    // Para simplificar, usamos: M_enc(r) ≈ M_dm * (r / (r + rs))^2  (aproximación)
+    // Fuerza: F = G * M_enc(r) / r^2
+    if (darkMatterEnabled) {
+        float r = length(myPos);
+        if (r > 0.001) {
+            // Masa encerrada del halo (aproximación simplificada del perfil NFW)
+            float rs = darkMatterScaleRadius;
+            float x = r / rs;
+            // Perfil NFW simplificado: M(r) = M_total * x^2 / (1 + x)^2
+            float enclosedMass = darkMatterMass * (x * x) / ((1.0 + x) * (1.0 + x));
+            
+            // Fuerza gravitacional del halo (hacia el centro)
+            float f_dm = (gravity * enclosedMass) / (r * r + softening * softening);
+            vec3 dirToCenter = -normalize(myPos);
+            acc += dirToCenter * f_dm;
+        }
+    }
+
+    // --- INTEGRACIÓN (Semi-Implicit Euler / Symplectic Euler) ---
+    // Este método es symplectic, lo que significa que conserva mejor la energía
+    // que el Euler explícito estándar, aunque sigue siendo de primer orden.
+    // 
+    // Para mejor precisión, se podría usar Leapfrog (Verlet velocity):
+    //   v_half = v + a * dt/2
+    //   x_new = x + v_half * dt
+    //   (calcular nueva aceleración)
+    //   v_new = v_half + a_new * dt/2
+    // Pero requiere almacenar aceleraciones del paso anterior.
+    
+    // Actualizar Velocidad (v = v + a * dt)
+    particles[id].vel.xyz += acc * dt;
+
+    // Actualizar Posición (x = x + v * dt) usando la velocidad actualizada
+    particles[id].pos.xyz += particles[id].vel.xyz * dt;
+}
+

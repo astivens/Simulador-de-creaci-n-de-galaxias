@@ -1,0 +1,2530 @@
+\section{Documentación Técnica: Simulador de Dinámica Galáctica
+N-Body}\label{documentaciuxf3n-tuxe9cnica-simulador-de-dinuxe1mica-galuxe1ctica-n-body}
+
+\textbf{Versión:} 1.0.0\\
+\textbf{Fecha:} 2024\\
+\textbf{Autor:} Proyecto Galaxia\\
+\textbf{Licencia:} Ver archivo LICENSE
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{Tabla de Contenidos}\label{tabla-de-contenidos}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \hyperref[1-resumen-ejecutivo]{Resumen Ejecutivo}
+\item
+  \hyperref[2-introducciuxf3n]{Introducción}
+\item
+  \hyperref[3-objetivos-del-proyecto]{Objetivos del Proyecto}
+\item
+  \hyperref[4-fundamentos-teuxf3ricos]{Fundamentos Teóricos}
+\item
+  \hyperref[5-modelos-matemuxe1ticos]{Modelos Matemáticos}
+\item
+  \hyperref[6-arquitectura-tuxe9cnica]{Arquitectura Técnica}
+\item
+  \hyperref[7-implementaciuxf3n]{Implementación}
+\item
+  \hyperref[8-anuxe1lisis-y-muxe9tricas]{Análisis y Métricas}
+\item
+  \hyperref[9-resultados-y-validaciuxf3n]{Resultados y Validación}
+\item
+  \hyperref[10-referencias]{Referencias}
+\end{enumerate}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{1. Resumen Ejecutivo}\label{resumen-ejecutivo}
+
+Este documento presenta la documentación técnica completa del
+\textbf{Simulador de Dinámica Galáctica N-Body}, una aplicación de alto
+rendimiento que implementa simulaciones físicas de sistemas
+gravitacionales de múltiples cuerpos utilizando procesamiento paralelo
+en GPU mediante Compute Shaders de OpenGL 4.3+.
+
+El simulador permite estudiar la evolución dinámica de galaxias
+espirales con hasta 100,000 partículas, implementando \textbf{mecánica
+traslacional completa} mediante: - \textbf{Ley de Gravitación
+Universal}: Cálculo de fuerzas gravitacionales entre todas las
+partículas - \textbf{Segunda Ley de Newton}: Conversión de fuerzas en
+aceleraciones ((\vec{F} = m\vec{a})) - \textbf{Integración de Ecuaciones
+de Movimiento}: Actualización de posiciones y velocidades mediante
+métodos numéricos - \textbf{Materia Oscura}: Modelo adicional de halo
+NFW (Navarro-Frenk-White) - \textbf{Análisis de Conservación}: Monitoreo
+de energía y momento angular
+
+\textbf{Características principales:} - Simulación N-Body con
+10,000-100,000 partículas a 60 FPS - Implementación GPU-paralela
+mediante Compute Shaders - Modelo de materia oscura opcional (halo NFW)
+- Visualización en tiempo real con análisis de métricas físicas -
+Interfaz interactiva para control de parámetros
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{2. Introducción}\label{introducciuxf3n}
+
+\subsubsection{2.1 Contexto}\label{contexto}
+
+La simulación de sistemas gravitacionales de múltiples cuerpos (problema
+N-Body) es fundamental en astrofísica computacional para entender la
+formación y evolución de estructuras cósmicas como galaxias, cúmulos
+estelares y sistemas planetarios. El problema N-Body clásico requiere
+calcular las interacciones gravitacionales entre todas las partículas
+del sistema, resultando en una complejidad computacional de O(N²) por
+paso de tiempo.
+
+Las simulaciones modernas utilizan técnicas de optimización como árboles
+jerárquicos (Barnes-Hut) o métodos multipolares rápidos (FMM), pero para
+sistemas de tamaño moderado (N \textless{} 10⁶), la implementación
+directa en GPU mediante paralelización masiva ofrece excelente
+rendimiento y precisión.
+
+\subsubsection{2.2 Alcance del Proyecto}\label{alcance-del-proyecto}
+
+Este simulador se enfoca en:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Simulación física precisa} de sistemas galácticos con
+  distribución de masa realista
+\item
+  \textbf{Visualización interactiva} de la evolución temporal del
+  sistema
+\item
+  \textbf{Análisis cuantitativo} de propiedades físicas (energía,
+  momento angular, curvas de rotación)
+\item
+  \textbf{Comparación de modelos} (Newtoniano vs.~con materia oscura)
+\end{enumerate}
+
+\subsubsection{2.3 Tecnologías
+Utilizadas}\label{tecnologuxedas-utilizadas}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{OpenGL 4.3+}: Compute Shaders para procesamiento paralelo
+\item
+  \textbf{GLFW}: Gestión de ventanas y entrada
+\item
+  \textbf{GLAD}: Carga de funciones OpenGL
+\item
+  \textbf{GLM}: Biblioteca de matemáticas para gráficos
+\item
+  \textbf{ImGui}: Interfaz de usuario
+\item
+  \textbf{ImPlot}: Visualización de gráficas
+\end{itemize}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{3. Objetivos del Proyecto}\label{objetivos-del-proyecto}
+
+\subsubsection{3.1 Objetivo General}\label{objetivo-general}
+
+Desarrollar un simulador de dinámica galáctica N-Body de alto
+rendimiento que permita estudiar la evolución temporal de sistemas
+gravitacionales con visualización interactiva y análisis cuantitativo de
+propiedades físicas.
+
+\subsubsection{3.2 Objetivos
+Específicos}\label{objetivos-especuxedficos}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Implementar mecánica traslacional completa} aplicando:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Ley de Gravitación Universal para cálculo de fuerzas
+  \item
+    Segunda Ley de Newton para obtener aceleraciones
+  \item
+    Integración numérica de ecuaciones de movimiento traslacional
+  \end{itemize}
+\item
+  \textbf{Optimizar para GPU} utilizando Compute Shaders para
+  paralelización masiva
+\item
+  \textbf{Generar condiciones iniciales} realistas para galaxias
+  espirales con velocidades orbitales equilibradas
+\item
+  \textbf{Implementar modelo de materia oscura} (perfil
+  Navarro-Frenk-White) como fuerza adicional
+\item
+  \textbf{Desarrollar sistema de visualización} con mapas de calor por
+  velocidad
+\item
+  \textbf{Calcular métricas físicas} (energía, momento angular, curvas
+  de rotación)
+\item
+  \textbf{Validar conservación de energía} y estabilidad numérica del
+  sistema traslacional
+\end{enumerate}
+
+\subsubsection{3.3 Criterios de Éxito}\label{criterios-de-uxe9xito}
+
+\begin{itemize}
+\tightlist
+\item
+  Simulación estable de 50,000+ partículas a ≥60 FPS
+\item
+  Conservación de energía con error \textless5\% en 1000 pasos
+  temporales
+\item
+  Visualización clara de estructuras galácticas (disco, núcleo)
+\item
+  Interfaz intuitiva para control de parámetros
+\item
+  Documentación técnica completa
+\end{itemize}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{4. Fundamentos Teóricos}\label{fundamentos-teuxf3ricos}
+
+\subsubsection{4.1 Mecánica Newtoniana y Gravitación
+Universal}\label{mecuxe1nica-newtoniana-y-gravitaciuxf3n-universal}
+
+\paragraph{4.1.1 Ley de Gravitación
+Universal}\label{ley-de-gravitaciuxf3n-universal}
+
+La fuerza gravitacional entre dos partículas de masas (m\_1) y (m\_2)
+separadas por una distancia (r) está dada por:
+
+\[ \vec{F}_{12} = -G \frac{m_1 m_2}{r^2} \hat{r}_{12} \]
+
+donde: - (G = 6.67430 \times 10\^{}\{-11\} , \text{m}\^{}3
+\text{kg}\^{}\{-1\} \text{s}\^{}\{-2\}) es la constante gravitacional -
+(\hat{r}\_\{12\}) es el vector unitario desde la partícula 1 hacia la 2
+- El signo negativo indica que la fuerza es atractiva
+
+\paragraph{4.1.2 Segunda Ley de Newton}\label{segunda-ley-de-newton}
+
+Para una partícula de masa (m) bajo la acción de una fuerza neta
+(\vec{F}):
+
+\[ \vec{F} = m \vec{a} = m \frac{d\vec{v}}{dt} = m
+\frac{d^2\vec{r}}{dt^2} \]
+
+La aceleración gravitacional sobre la partícula (i) debido a todas las
+demás partículas es:
+
+\[ \vec{a}_i = \sum_{j \neq i} \frac{G m_j}{r_{ij}^2}
+\hat{r}_{ij} \]
+
+donde \(r_{ij} = |\vec{r}_j - \vec{r}_i|\) y
+\(\hat{r}_{ij} = \frac{\vec{r}_j - \vec{r}_i}{r_{ij}}\).
+
+\paragraph{4.1.3 Aplicación de Mecánica Traslacional en el
+Código}\label{aplicaciuxf3n-de-mecuxe1nica-traslacional-en-el-cuxf3digo}
+
+El simulador implementa mecánica traslacional mediante el siguiente
+flujo, que aplica directamente las leyes de Newton:
+
+\textbf{Paso 1: Cálculo de Fuerzas Gravitacionales}
+
+Para cada partícula (i), se calcula la fuerza total ejercida por todas
+las demás partículas (j):
+
+\[ \vec{F}_i = \sum_{j \neq i} \vec{F}_{ij} = \sum_{j
+\neq i} -G \frac{m_i m_j}{r_{ij}^2} \hat{r}_{ij} \]
+
+En el código del compute shader (\texttt{nbody.comp}, líneas 29-71),
+esto se implementa como:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\DataTypeTok{vec3}\NormalTok{ acc }\OperatorTok{=} \DataTypeTok{vec3}\OperatorTok{(}\FloatTok{0.0}\OperatorTok{);}  \CommentTok{// Inicializar aceleración acumulada}
+\KeywordTok{for} \OperatorTok{(}\NormalTok{cada partícula j}\OperatorTok{)} \OperatorTok{\{}
+    \DataTypeTok{vec3}\NormalTok{ diff }\OperatorTok{=}\NormalTok{ other}\OperatorTok{.}\FunctionTok{xyz} \OperatorTok{{-}}\NormalTok{ myPos}\OperatorTok{;}  \CommentTok{// Vector de separación}
+    \DataTypeTok{float}\NormalTok{ distSq }\OperatorTok{=} \BuiltInTok{dot}\OperatorTok{(}\NormalTok{diff}\OperatorTok{,}\NormalTok{ diff}\OperatorTok{);}
+    \DataTypeTok{float}\NormalTok{ dist }\OperatorTok{=} \BuiltInTok{sqrt}\OperatorTok{(}\NormalTok{distSq }\OperatorTok{+}\NormalTok{ softSq}\OperatorTok{);}  \CommentTok{// Con softening}
+    
+    \CommentTok{// Calcular aceleración: a = F/m = G*m\_j/r²}
+    \DataTypeTok{float}\NormalTok{ f }\OperatorTok{=} \OperatorTok{(}\NormalTok{gravity }\OperatorTok{*}\NormalTok{ other}\OperatorTok{.}\FunctionTok{w}\OperatorTok{)} \OperatorTok{/} \OperatorTok{(}\NormalTok{distSqSoft }\OperatorTok{*}\NormalTok{ dist}\OperatorTok{);}
+\NormalTok{    acc }\OperatorTok{+=}\NormalTok{ diff }\OperatorTok{*}\NormalTok{ f}\OperatorTok{;}  \CommentTok{// Acumular aceleración vectorial}
+\OperatorTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Paso 2: Aplicación de la Segunda Ley de Newton}
+
+La Segunda Ley de Newton establece que la aceleración es proporcional a
+la fuerza:
+
+\[ \vec{a}_i = \frac{\vec{F}_i}{m_i} = \sum_{j \neq i}
+\frac{G m_j}{r_{ij}^2} \hat{r}_{ij} \]
+
+En el código, la aceleración se calcula directamente (sin necesidad de
+dividir por (m\_i) porque la fuerza gravitacional ya incluye el factor
+(m\_i) en el numerador, y al calcular (F/m\_i) se cancela la masa de la
+partícula (i)):
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{// La aceleración ya está calculada como a = G*m\_j/r²}
+\CommentTok{// No se divide por m\_i porque F\_grav = G*m\_i*m\_j/r²}
+\CommentTok{// entonces a\_i = F\_i/m\_i = G*m\_j/r² (m\_i se cancela)}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Paso 3: Integración de las Ecuaciones de Movimiento}
+
+Las ecuaciones de movimiento traslacional son:
+
+\[ \frac{d\vec{r}_i}{dt} = \vec{v}_i
+\quad \text{(definición de velocidad)} \]
+
+\[ \frac{d\vec{v}_i}{dt} = \vec{a}_i
+\quad \text{(Segunda Ley de Newton)} \]
+
+Estas se integran numéricamente usando el método de Euler semi-implícito
+(líneas 105-109 del compute shader):
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{// Actualizar velocidad: v(t+Δt) = v(t) + a(t) * Δt}
+\NormalTok{particles}\OperatorTok{[}\NormalTok{id}\OperatorTok{].}\FunctionTok{vel}\OperatorTok{.}\FunctionTok{xyz} \OperatorTok{+=}\NormalTok{ acc }\OperatorTok{*}\NormalTok{ dt}\OperatorTok{;}
+
+\CommentTok{// Actualizar posición: r(t+Δt) = r(t) + v(t+Δt) * Δt}
+\NormalTok{particles}\OperatorTok{[}\NormalTok{id}\OperatorTok{].}\FunctionTok{pos}\OperatorTok{.}\FunctionTok{xyz} \OperatorTok{+=}\NormalTok{ particles}\OperatorTok{[}\NormalTok{id}\OperatorTok{].}\FunctionTok{vel}\OperatorTok{.}\FunctionTok{xyz} \OperatorTok{*}\NormalTok{ dt}\OperatorTok{;}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Flujo Completo de Mecánica Traslacional:}
+
+\begin{verbatim}
+┌─────────────────────────────────────────┐
+│ 1. Calcular Fuerzas Gravitacionales     │
+│    F_ij = -G * m_i * m_j / r² * r̂_ij   │
+└──────────────┬──────────────────────────┘
+               │
+               ▼
+┌─────────────────────────────────────────┐
+│ 2. Calcular Aceleración (2ª Ley Newton)│
+│    a_i = Σ_j (G * m_j / r² * r̂_ij)     │
+└──────────────┬──────────────────────────┘
+               │
+               ▼
+┌─────────────────────────────────────────┐
+│ 3. Integrar Velocidad                   │
+│    v_i(t+Δt) = v_i(t) + a_i(t) * Δt    │
+└──────────────┬──────────────────────────┘
+               │
+               ▼
+┌─────────────────────────────────────────┐
+│ 4. Integrar Posición                    │
+│    r_i(t+Δt) = r_i(t) + v_i(t+Δt) * Δt │
+└─────────────────────────────────────────┘
+\end{verbatim}
+
+\textbf{Características de la Implementación:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{Movimiento Traslacional Puro}: El sistema solo considera
+  movimiento traslacional (no rotacional). Cada partícula se mueve en el
+  espacio 3D según su posición y velocidad.
+\item
+  \textbf{Sistema de Referencia Inercial}: Todas las aceleraciones se
+  calculan en un sistema de referencia inercial (centro de masa del
+  sistema).
+\item
+  \textbf{Conservación de Momento Lineal}: El momento lineal total del
+  sistema se conserva (aunque no se calcula explícitamente, es una
+  consecuencia de las leyes de Newton).
+\item
+  \textbf{Trabajo y Energía}: El trabajo realizado por las fuerzas
+  gravitacionales se refleja en cambios de energía cinética y potencial,
+  que se monitorean en las métricas.
+\end{enumerate}
+
+\subsubsection{4.2 Problema N-Body}\label{problema-n-body}
+
+\paragraph{4.2.1 Ecuaciones de
+Movimiento}\label{ecuaciones-de-movimiento}
+
+Para un sistema de (N) partículas, las ecuaciones de movimiento son:
+
+\[ \frac{d\vec{r}_i}{dt} = \vec{v}_i \]
+
+\[ \frac{d\vec{v}_i}{dt} = \sum_{j \neq i} \frac{G m_j}{r_{ij}^3}
+(\vec{r}_j - \vec{r}_i) \]
+
+Estas ecuaciones forman un sistema de (6N) ecuaciones diferenciales
+ordinarias acopladas.
+
+\paragraph{4.2.2 Complejidad
+Computacional}\label{complejidad-computacional}
+
+El cálculo directo de todas las interacciones requiere evaluar
+(N(N-1)/2) pares de partículas, resultando en complejidad O(N²) por paso
+de tiempo. Para (N = 10\^{}5), esto implica \textasciitilde10¹⁰
+operaciones por paso.
+
+\subsubsection{4.3 Softening
+Gravitacional}\label{softening-gravitacional}
+
+Para evitar singularidades numéricas cuando \(r_{ij} \to 0\), se
+introduce un parámetro de ``softening'' \(\epsilon\):
+
+\[ \vec{a}_i = \sum_{j \neq i}
+\frac{G m_j}{(r_{ij}^2 + \epsilon^2)^{3/2}} (\vec{r}_j - \vec{r}_i)
+\]
+
+El softening efectivamente suaviza el potencial gravitacional a
+distancias pequeñas, evitando colisiones numéricas y mejorando la
+estabilidad.
+
+\subsubsection{4.4 Materia Oscura}\label{materia-oscura}
+
+\paragraph{4.4.1 Evidencia Observacional}\label{evidencia-observacional}
+
+Las observaciones de curvas de rotación galácticas muestran que las
+velocidades orbitales se mantienen constantes a grandes distancias del
+centro, en contradicción con la predicción newtoniana (v
+\propto r\^{}\{-1/2\}). Esto sugiere la presencia de materia oscura no
+bariónica.
+
+\paragraph{4.4.2 Perfil Navarro-Frenk-White
+(NFW)}\label{perfil-navarro-frenk-white-nfw}
+
+El perfil de densidad de materia oscura más utilizado es el modelo
+Navarro-Frenk-White:
+
+\[ \rho(r) = \frac{\rho_0}{(r/r_s)(1 + r/r_s)^2} \]
+
+donde: - (\rho\_0) es la densidad central - (r\_s) es el radio de escala
+
+La masa encerrada dentro de un radio (r) es:
+
+\[ M(r) = 4\pi \rho_0 r_s^3
+\left[ \ln(1 + r/r_s) - \frac{r/r_s}{1 + r/r_s} \right]\]
+
+Para simplificación computacional, se usa la aproximación:
+
+\[ M_{\text{enc}}(r) \approx M_{\text{DM}}
+\frac{(r/r_s)^2}{(1 + r/r_s)^2} \]
+
+La fuerza gravitacional del halo de materia oscura es:
+
+\[ \vec{F}_{\text{DM}} = -\frac{G M_{\text{enc}}(r)}{r^2} \hat{r}
+\]
+
+\subsubsection{4.5 Integración
+Numérica}\label{integraciuxf3n-numuxe9rica}
+
+La integración numérica es necesaria porque las ecuaciones de movimiento
+N-Body no tienen solución analítica general. Se requiere un método
+numérico que aproxime la solución del sistema de ecuaciones
+diferenciales.
+
+\paragraph{4.5.1 Método de Euler Semi-Implícito (Symplectic
+Euler)}\label{muxe9todo-de-euler-semi-impluxedcito-symplectic-euler}
+
+El método utilizado es el \textbf{Euler semi-implícito} (también llamado
+\textbf{Symplectic Euler} o \textbf{Euler-Verlet simplificado}), que es
+\textbf{symplectic} (conserva propiedades geométricas del sistema
+hamiltoniano).
+
+\textbf{Algoritmo:}
+
+\[ \vec{v}_{n+1} = \vec{v}_n + \vec{a}_n \Delta t \]
+
+\[ \vec{r}_{n+1} = \vec{r}_n + \vec{v}_{n+1} \Delta t \]
+
+\textbf{Implementación en código:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{// Actualizar velocidad usando aceleración actual}
+\NormalTok{particles}\OperatorTok{[}\NormalTok{id}\OperatorTok{].}\FunctionTok{vel}\OperatorTok{.}\FunctionTok{xyz} \OperatorTok{+=}\NormalTok{ acc }\OperatorTok{*}\NormalTok{ dt}\OperatorTok{;}
+
+\CommentTok{// Actualizar posición usando velocidad actualizada}
+\NormalTok{particles}\OperatorTok{[}\NormalTok{id}\OperatorTok{].}\FunctionTok{pos}\OperatorTok{.}\FunctionTok{xyz} \OperatorTok{+=}\NormalTok{ particles}\OperatorTok{[}\NormalTok{id}\OperatorTok{].}\FunctionTok{vel}\OperatorTok{.}\FunctionTok{xyz} \OperatorTok{*}\NormalTok{ dt}\OperatorTok{;}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Características del método:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Symplectic}: Conserva la estructura simpléctica del espacio de
+  fases hamiltoniano
+\item
+  \textbf{Conservación de energía}: Mejor que Euler explícito estándar
+  (aunque no perfecta)
+\item
+  \textbf{Orden de precisión}: Primer orden O(Δt)
+\item
+  \textbf{Estabilidad}: Más estable que Euler explícito para sistemas
+  conservativos
+\end{enumerate}
+
+\textbf{Comparación con otros métodos:}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1159}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1014}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.1739}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.3043}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.3043}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Método
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Orden
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Symplectic
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Conservación Energía
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Costo Computacional
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Euler Explícito & O(Δt) & No & Pobre & Bajo \\
+\textbf{Euler Semi-Implícito} & \textbf{O(Δt)} & \textbf{Sí} &
+\textbf{Buena} & \textbf{Bajo} \\
+Leapfrog (Verlet) & O(Δt²) & Sí & Excelente & Medio \\
+Runge-Kutta 4 & O(Δt⁴) & No & Buena & Alto \\
+\end{longtable}
+
+\textbf{Por qué Euler Semi-Implícito:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Balance óptimo}: Buena conservación de energía con bajo costo
+  computacional
+\item
+  \textbf{Adecuado para GPU}: Fácil de paralelizar, no requiere
+  almacenar estados previos
+\item
+  \textbf{Estabilidad}: Suficientemente estable para sistemas galácticos
+  con paso de tiempo adecuado
+\end{itemize}
+
+\paragraph{4.5.2 Estabilidad Numérica}\label{estabilidad-numuxe9rica}
+
+La estabilidad numérica es crucial para evitar divergencias y errores
+acumulativos.
+
+\textbf{Criterio de estabilidad:}
+
+El paso de tiempo (\Delta t) debe ser suficientemente pequeño para
+capturar la dinámica más rápida del sistema:
+
+\[ \Delta t < \frac{0.1}{\omega_{\max}} \]
+
+donde \(\omega_{\max}\) es la frecuencia orbital máxima:
+
+\[ \omega_{\max} = \sqrt{\frac{G M_{\max}}{r_{\min}^3}} \]
+
+\textbf{Parámetros recomendados:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Paso de tiempo base}: \texttt{dt\ =\ 0.005} (unidades del
+  simulador)
+\item
+  \textbf{Escala de tiempo}: Permite acelerar/ralentizar la simulación
+\item
+  \textbf{Softening}: \texttt{ε\ =\ 10.0} para evitar singularidades
+  numéricas
+\end{itemize}
+
+\textbf{Errores numéricos:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Error de truncación}: O(Δt) - inherente al método de primer
+  orden
+\item
+  \textbf{Error de redondeo}: Depende de precisión de punto flotante
+  (float32)
+\item
+  \textbf{Error acumulativo}: Crece con el número de pasos temporales
+\end{enumerate}
+
+\textbf{Mitigación de errores:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Paso de tiempo pequeño}: Reduce error de truncación
+\item
+  \textbf{Softening}: Evita errores grandes cerca de colisiones
+\item
+  \textbf{Monitoreo de energía}: Detecta degradación numérica
+\end{itemize}
+
+\paragraph{4.5.3 Alternativas y Mejoras
+Futuras}\label{alternativas-y-mejoras-futuras}
+
+\textbf{Método Leapfrog (Verlet Velocity):}
+
+Mejor precisión y conservación de energía:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{// Paso 1: Actualizar velocidad a medio paso}
+\DataTypeTok{vec3}\NormalTok{ v\_half }\OperatorTok{=}\NormalTok{ v }\OperatorTok{+}\NormalTok{ a }\OperatorTok{*}\NormalTok{ dt }\OperatorTok{/} \FloatTok{2.0}\OperatorTok{;}
+
+\CommentTok{// Paso 2: Actualizar posición}
+\DataTypeTok{vec3}\NormalTok{ r\_new }\OperatorTok{=}\NormalTok{ r }\OperatorTok{+}\NormalTok{ v\_half }\OperatorTok{*}\NormalTok{ dt}\OperatorTok{;}
+
+\CommentTok{// Paso 3: Calcular nueva aceleración (requiere recalcular fuerzas)}
+\DataTypeTok{vec3}\NormalTok{ a\_new }\OperatorTok{=} \FunctionTok{calcularAceleracion}\OperatorTok{(}\NormalTok{r\_new}\OperatorTok{);}
+
+\CommentTok{// Paso 4: Actualizar velocidad del medio paso al paso completo}
+\DataTypeTok{vec3}\NormalTok{ v\_new }\OperatorTok{=}\NormalTok{ v\_half }\OperatorTok{+}\NormalTok{ a\_new }\OperatorTok{*}\NormalTok{ dt }\OperatorTok{/} \FloatTok{2.0}\OperatorTok{;}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Limitación}: Requiere calcular fuerzas dos veces por paso (más
+costoso).
+
+\textbf{Métodos adaptativos:}
+
+\begin{itemize}
+\tightlist
+\item
+  Ajustar \texttt{dt} dinámicamente según la dinámica local
+\item
+  Reducir \texttt{dt} cerca de colisiones o interacciones fuertes
+\item
+  Aumentar \texttt{dt} en regiones de baja actividad
+\end{itemize}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{5. Modelos Matemáticos}\label{modelos-matemuxe1ticos}
+
+\subsubsection{5.1 Generación de Condiciones
+Iniciales}\label{generaciuxf3n-de-condiciones-iniciales}
+
+La generación de condiciones iniciales es crucial para crear una galaxia
+espiral realista y dinámicamente estable. El algoritmo implementado en
+\texttt{GalaxyGenerator.hpp} crea un disco galáctico con distribución de
+masa exponencial y velocidades orbitales equilibradas.
+
+\paragraph{5.1.1 Distribución Espacial}\label{distribuciuxf3n-espacial}
+
+\textbf{Distribución Radial Exponencial (Disco Galáctico):}
+
+La densidad superficial del disco sigue:
+
+\[ \Sigma(r) = \Sigma_0 e^{-r/R_d} \]
+
+donde \(R_d\) es el radio de escala del disco. La distribución de
+probabilidad radial es:
+
+\[ P(r) \propto r e^{-r/R_d} \]
+
+\textbf{Implementación en código:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{// Distribución radial exponencial (disco galáctico)}
+\BuiltInTok{std::}\NormalTok{exponential\_distribution}\OperatorTok{\textless{}}\DataTypeTok{float}\OperatorTok{\textgreater{}}\NormalTok{ radialDist}\OperatorTok{(}\FloatTok{1.0}\BuiltInTok{f} \OperatorTok{/} \OperatorTok{(}\NormalTok{galaxyRadius }\OperatorTok{*} \FloatTok{0.3}\BuiltInTok{f}\OperatorTok{));}
+
+\CommentTok{// Generar radio para cada partícula}
+\DataTypeTok{float}\NormalTok{ r }\OperatorTok{=}\NormalTok{ radialDist}\OperatorTok{(}\NormalTok{gen}\OperatorTok{);}
+\NormalTok{r }\OperatorTok{=} \BuiltInTok{std::}\NormalTok{min}\OperatorTok{(}\NormalTok{r}\OperatorTok{,}\NormalTok{ galaxyRadius}\OperatorTok{);} \CommentTok{// Limitar al radio máximo}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Distribución de Altura (Disco Delgado):}
+
+La altura vertical sigue una distribución gaussiana:
+
+\[ P(z) = \frac{1}{\sqrt{2\pi}\sigma_z}
+e^{-z^2/(2\sigma_z^2)} \]
+
+con (\sigma\_z \approx 0.05 R\_d) para un disco delgado.
+
+\textbf{Implementación:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{// Distribución de altura (disco delgado)}
+\BuiltInTok{std::}\NormalTok{normal\_distribution}\OperatorTok{\textless{}}\DataTypeTok{float}\OperatorTok{\textgreater{}}\NormalTok{ heightDist}\OperatorTok{(}\FloatTok{0.0}\BuiltInTok{f}\OperatorTok{,}\NormalTok{ galaxyRadius }\OperatorTok{*} \FloatTok{0.05}\BuiltInTok{f}\OperatorTok{);}
+\DataTypeTok{float}\NormalTok{ height }\OperatorTok{=}\NormalTok{ heightDist}\OperatorTok{(}\NormalTok{gen}\OperatorTok{);}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Conversión a Coordenadas Cartesianas:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{// Distribución angular uniforme}
+\BuiltInTok{std::}\NormalTok{uniform\_real\_distribution}\OperatorTok{\textless{}}\DataTypeTok{float}\OperatorTok{\textgreater{}}\NormalTok{ angleDist}\OperatorTok{(}\FloatTok{0.0}\BuiltInTok{f}\OperatorTok{,} \FloatTok{2.0}\BuiltInTok{f} \OperatorTok{*}\NormalTok{ M\_PI}\OperatorTok{);}
+\DataTypeTok{float}\NormalTok{ angle }\OperatorTok{=}\NormalTok{ angleDist}\OperatorTok{(}\NormalTok{gen}\OperatorTok{);}
+
+\CommentTok{// Convertir coordenadas polares a cartesianas}
+\NormalTok{p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{x }\OperatorTok{=}\NormalTok{ r }\OperatorTok{*} \BuiltInTok{std::}\NormalTok{cos}\OperatorTok{(}\NormalTok{angle}\OperatorTok{);}  \CommentTok{// x = r cos(θ)}
+\NormalTok{p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{y }\OperatorTok{=}\NormalTok{ height}\OperatorTok{;}                \CommentTok{// y = z (altura)}
+\NormalTok{p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{z }\OperatorTok{=}\NormalTok{ r }\OperatorTok{*} \BuiltInTok{std::}\NormalTok{sin}\OperatorTok{(}\NormalTok{angle}\OperatorTok{);}  \CommentTok{// z = r sin(θ)}
+\end{Highlighting}
+\end{Shaded}
+
+\paragraph{5.1.2 Distribución de Masa}\label{distribuciuxf3n-de-masa}
+
+La masa de cada partícula se asigna según una función que concentra más
+masa hacia el centro:
+
+\[ m(r) = m_0 \left(1 + \alpha \left(1 -
+\frac{r}{R_{\max}}\right)\right) \]
+
+donde (\alpha) controla la concentración de masa hacia el centro.
+
+\textbf{Implementación:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{// Distribución de masa base}
+\BuiltInTok{std::}\NormalTok{uniform\_real\_distribution}\OperatorTok{\textless{}}\DataTypeTok{float}\OperatorTok{\textgreater{}}\NormalTok{ massDist}\OperatorTok{(}\FloatTok{0.5}\BuiltInTok{f}\OperatorTok{,} \FloatTok{2.0}\BuiltInTok{f}\OperatorTok{);}
+
+\CommentTok{// Factor de concentración: más masa cerca del centro}
+\CommentTok{// massFactor = 1.0 + (1.0 {-} r/R\_max) * 2.0}
+\CommentTok{// Cuando r = 0: massFactor = 3.0 (máxima masa)}
+\CommentTok{// Cuando r = R\_max: massFactor = 1.0 (masa mínima)}
+\DataTypeTok{float}\NormalTok{ massFactor }\OperatorTok{=} \FloatTok{1.0}\BuiltInTok{f} \OperatorTok{+} \OperatorTok{(}\FloatTok{1.0}\BuiltInTok{f} \OperatorTok{{-}}\NormalTok{ r }\OperatorTok{/}\NormalTok{ galaxyRadius}\OperatorTok{)} \OperatorTok{*} \FloatTok{2.0}\BuiltInTok{f}\OperatorTok{;}
+\NormalTok{p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{w }\OperatorTok{=}\NormalTok{ massDist}\OperatorTok{(}\NormalTok{gen}\OperatorTok{)} \OperatorTok{*}\NormalTok{ massFactor}\OperatorTok{;}  \CommentTok{// Masa almacenada en pos.w}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Justificación física:} - Las galaxias reales tienen mayor
+densidad de masa en el núcleo - Esto crea un potencial gravitacional más
+profundo cerca del centro - Permite formación de estructuras como bulges
+y agujeros negros centrales
+
+\paragraph{5.1.3 Velocidades Orbitales}\label{velocidades-orbitales}
+
+Para equilibrio dinámico, las velocidades orbitales se calculan
+asumiendo órbitas circulares. Esto es crucial para evitar colapso
+inmediato del disco.
+
+\textbf{Teoría:}
+
+Para equilibrio, la fuerza centrípeta debe igualar la fuerza
+gravitacional:
+
+\[ \frac{m v^2}{r} = \frac{G m M_{\text{enc}}(r)}{r^2} \]
+
+Despejando la velocidad:
+
+\[ v_{\text{circ}}(r) = \sqrt{\frac{G M_{\text{enc}}(r)}{r}} \]
+
+donde (M\_\{\text{enc}\}(r)) es la masa encerrada dentro del radio (r).
+
+\textbf{Cálculo de Masa Encerrada:}
+
+Para un disco exponencial con agujero negro central:
+
+\[ M_{\text{enc}}(r) = M_{\text{BH}} + M_{\text{disk}} \left(1
+- e^{-r/R_d}\right) \]
+
+\textbf{Implementación completa:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{// ============================================}
+\CommentTok{// CÁLCULO DE VELOCIDADES ORBITALES}
+\CommentTok{// ============================================}
+
+\CommentTok{// Masa del agujero negro central (partícula masiva)}
+\DataTypeTok{float}\NormalTok{ centralMass }\OperatorTok{=} \FloatTok{1000.0}\BuiltInTok{f}\OperatorTok{;}
+
+\CommentTok{// Masa aproximada del disco (estimación)}
+\DataTypeTok{float}\NormalTok{ diskMass }\OperatorTok{=}\NormalTok{ numParticles }\OperatorTok{*} \FloatTok{1.5}\BuiltInTok{f}\OperatorTok{;}
+
+\CommentTok{// Radio de escala del disco (30\% del radio total)}
+\DataTypeTok{float}\NormalTok{ scaleRadius }\OperatorTok{=}\NormalTok{ galaxyRadius }\OperatorTok{*} \FloatTok{0.3}\BuiltInTok{f}\OperatorTok{;}
+
+\CommentTok{// Masa encerrada dentro del radio r}
+\CommentTok{// M(r) = M\_central + M\_disk * (1 {-} exp({-}r/R\_d))}
+\DataTypeTok{float}\NormalTok{ enclosedMass }\OperatorTok{=}\NormalTok{ centralMass }\OperatorTok{+}\NormalTok{ diskMass }\OperatorTok{*} \OperatorTok{(}\FloatTok{1.0}\BuiltInTok{f} \OperatorTok{{-}} \BuiltInTok{std::}\NormalTok{exp}\OperatorTok{({-}}\NormalTok{r }\OperatorTok{/}\NormalTok{ scaleRadius}\OperatorTok{));}
+
+\CommentTok{// Velocidad circular de equilibrio}
+\CommentTok{// v = sqrt(G * M(r) / r)}
+\CommentTok{// Nota: G = 1.0 en unidades del simulador}
+\DataTypeTok{float}\NormalTok{ orbitalSpeed }\OperatorTok{=} \BuiltInTok{std::}\NormalTok{sqrt}\OperatorTok{(}\FloatTok{1.0}\BuiltInTok{f} \OperatorTok{*}\NormalTok{ enclosedMass }\OperatorTok{/} \OperatorTok{(}\NormalTok{r }\OperatorTok{+} \FloatTok{1.0}\BuiltInTok{f}\OperatorTok{));}
+
+\CommentTok{// ============================================}
+\CommentTok{// COMPONENTES DE VELOCIDAD (TANGENCIAL)}
+\CommentTok{// ============================================}
+\CommentTok{// La velocidad es perpendicular al radio (órbita circular)}
+\CommentTok{// En coordenadas cilíndricas: v⃗ = v\_θ * θ̂}
+\CommentTok{// En cartesianas:}
+\NormalTok{p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{x }\OperatorTok{=} \OperatorTok{{-}}\NormalTok{orbitalSpeed }\OperatorTok{*} \BuiltInTok{std::}\NormalTok{sin}\OperatorTok{(}\NormalTok{angle}\OperatorTok{);}  \CommentTok{// v\_x = {-}v * sin(θ)}
+\NormalTok{p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{y }\OperatorTok{=} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{;}                             \CommentTok{// Sin movimiento vertical inicial}
+\NormalTok{p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{z }\OperatorTok{=}\NormalTok{ orbitalSpeed }\OperatorTok{*} \BuiltInTok{std::}\NormalTok{cos}\OperatorTok{(}\NormalTok{angle}\OperatorTok{);}   \CommentTok{// v\_z = v * cos(θ)}
+\NormalTok{p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{w }\OperatorTok{=} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{;}                             \CommentTok{// Padding}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Justificación de las componentes:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Velocidad tangencial}: La velocidad es perpendicular al vector
+  radial para órbitas circulares
+\item
+  \textbf{Sin velocidad vertical}: Inicialmente, el disco es plano sin
+  movimiento vertical
+\item
+  \textbf{Equilibrio dinámico}: Las velocidades calculadas aseguran que
+  las partículas permanezcan en órbitas aproximadamente circulares
+\end{enumerate}
+
+\paragraph{5.1.4 Agujero Negro Central}\label{agujero-negro-central}
+
+Para completar la galaxia, se agrega una partícula masiva en el centro:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{// Agregar un agujero negro central (partícula masiva)}
+\NormalTok{Particle blackHole}\OperatorTok{;}
+\NormalTok{blackHole}\OperatorTok{.}\NormalTok{pos }\OperatorTok{=}\NormalTok{ glm}\OperatorTok{::}\NormalTok{vec4}\OperatorTok{(}\FloatTok{0.0}\BuiltInTok{f}\OperatorTok{,} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{,} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{,} \FloatTok{1000.0}\BuiltInTok{f}\OperatorTok{);} \CommentTok{// Masa muy alta}
+\NormalTok{blackHole}\OperatorTok{.}\NormalTok{vel }\OperatorTok{=}\NormalTok{ glm}\OperatorTok{::}\NormalTok{vec4}\OperatorTok{(}\FloatTok{0.0}\BuiltInTok{f}\OperatorTok{,} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{,} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{,} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{);}     \CommentTok{// Estacionario}
+\NormalTok{particles}\OperatorTok{.}\NormalTok{push\_back}\OperatorTok{(}\NormalTok{blackHole}\OperatorTok{);}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Propósito:} - Proporciona masa central que estabiliza el disco -
+Crea un potencial gravitacional profundo - Simula la presencia de un
+agujero negro supermasivo (común en galaxias reales)
+
+\subsubsection{5.2 Algoritmo de Fuerza
+N-Body}\label{algoritmo-de-fuerza-n-body}
+
+El cálculo de fuerzas N-Body es el núcleo computacional del simulador.
+Para (N) partículas, se requieren (N(N-1)/2) interacciones por paso
+temporal, resultando en complejidad O(N²).
+
+\paragraph{5.2.1 Cálculo Directo de
+Fuerzas}\label{cuxe1lculo-directo-de-fuerzas}
+
+Para cada partícula \(i\), la aceleración total es la suma de todas las
+interacciones gravitacionales:
+
+\[ \vec{a}_i = \sum_{j \neq i}
+\frac{G m_j}{(r_{ij}^2 + \epsilon^2)^{3/2}} (\vec{r}_j - \vec{r}_i)
+\]
+
+\textbf{Descomposición del cálculo:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Vector de separación}: (\vec{r}\_\{ij\} = \vec{r}\_j -
+  \vec{r}\_i)
+\item
+  \textbf{Distancia al cuadrado}: (r\_\{ij\}\^{}2 =
+  \textbar{}\vec{r}\_\{ij\}\textbar\^{}2)
+\item
+  \textbf{Softening}: (r\_\{\text{soft}\}\^{}2 = r\_\{ij\}\^{}2 +
+  \epsilon\^{}2)
+\item
+  \textbf{Magnitud de aceleración}: (a\_\{\text{mag}\} =
+  \frac{G m_j}{r_{\text{soft}}^{3/2}})
+\item
+  \textbf{Vector de aceleración}: (\vec{a}\emph{\{ij\} =
+  a}\{\text{mag}\} \cdot \frac{\vec{r}_{ij}}{|\vec{r}_{ij}|})
+\end{enumerate}
+
+\paragraph{5.2.2 Optimización con Memoria Compartida
+(Tiling)}\label{optimizaciuxf3n-con-memoria-compartida-tiling}
+
+El algoritmo de \textbf{tiling} (baldosas) es crucial para optimizar el
+acceso a memoria en GPU. Divide las partículas en bloques que se cargan
+en memoria compartida ultra-rápida.
+
+\textbf{Arquitectura del algoritmo:}
+
+\begin{verbatim}
+┌─────────────────────────────────────────────┐
+│ Memoria Global (SSBO) - Lenta              │
+│ [Partícula 0] [Partícula 1] ... [Part N-1] │
+└──────────────┬──────────────────────────────┘
+               │
+               │ Cargar baldosa de 256 partículas
+               ▼
+┌─────────────────────────────────────────────┐
+│ Memoria Compartida - Ultra Rápida          │
+│ [Tile 0: 256 partículas]                   │
+│ Accesible por todos los hilos del grupo    │
+└─────────────────────────────────────────────┘
+\end{verbatim}
+
+\textbf{Algoritmo detallado:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{// Para cada partícula i (cada hilo GPU procesa una partícula)}
+\DataTypeTok{void} \FunctionTok{main}\OperatorTok{()} \OperatorTok{\{}
+    \DataTypeTok{uint}\NormalTok{ id }\OperatorTok{=} \BuiltInTok{gl\_GlobalInvocationID}\OperatorTok{.}\FunctionTok{x}\OperatorTok{;}  \CommentTok{// ID global de la partícula}
+    \DataTypeTok{vec3}\NormalTok{ myPos }\OperatorTok{=}\NormalTok{ particles}\OperatorTok{[}\NormalTok{id}\OperatorTok{].}\FunctionTok{pos}\OperatorTok{.}\FunctionTok{xyz}\OperatorTok{;}
+    \DataTypeTok{vec3}\NormalTok{ acc }\OperatorTok{=} \DataTypeTok{vec3}\OperatorTok{(}\FloatTok{0.0}\OperatorTok{);}  \CommentTok{// Aceleración acumulada}
+    
+    \CommentTok{// ============================================}
+    \CommentTok{// ALGORITMO DE TILING}
+    \CommentTok{// ============================================}
+    \CommentTok{// Dividir todas las partículas en baldosas de tamaño T = 256}
+    \KeywordTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ tile }\OperatorTok{=} \DecValTok{0}\OperatorTok{;}\NormalTok{ tile }\OperatorTok{\textless{}}\NormalTok{ numParticles}\OperatorTok{;}\NormalTok{ tile }\OperatorTok{+=} \DecValTok{256}\OperatorTok{)} \OperatorTok{\{}
+        
+        \CommentTok{// FASE 1: CARGAR BALDOSA A MEMORIA COMPARTIDA}
+        \CommentTok{// Todos los hilos cooperan para cargar las partículas}
+        \DataTypeTok{uint}\NormalTok{ localIdx }\OperatorTok{=} \BuiltInTok{gl\_LocalInvocationID}\OperatorTok{.}\FunctionTok{x}\OperatorTok{;}  \CommentTok{// ID local (0{-}255)}
+        
+        \KeywordTok{if} \OperatorTok{(}\NormalTok{tile }\OperatorTok{+}\NormalTok{ localIdx }\OperatorTok{\textless{}}\NormalTok{ numParticles}\OperatorTok{)} \OperatorTok{\{}
+            \CommentTok{// Cargar partícula de memoria global a compartida}
+\NormalTok{            sharedPos}\OperatorTok{[}\NormalTok{localIdx}\OperatorTok{]} \OperatorTok{=}\NormalTok{ particles}\OperatorTok{[}\NormalTok{tile }\OperatorTok{+}\NormalTok{ localIdx}\OperatorTok{].}\FunctionTok{pos}\OperatorTok{;}
+        \OperatorTok{\}} \KeywordTok{else} \OperatorTok{\{}
+            \CommentTok{// Padding si la última baldosa no está completa}
+\NormalTok{            sharedPos}\OperatorTok{[}\NormalTok{localIdx}\OperatorTok{]} \OperatorTok{=} \DataTypeTok{vec4}\OperatorTok{(}\FloatTok{0.0}\OperatorTok{);}
+        \OperatorTok{\}}
+        
+        \CommentTok{// BARRERA DE SINCRONIZACIÓN}
+        \CommentTok{// Todos los hilos deben esperar aquí hasta que}
+        \CommentTok{// todos hayan terminado de cargar la baldosa}
+        \BuiltInTok{barrier}\OperatorTok{();}
+        \BuiltInTok{memoryBarrierShared}\OperatorTok{();}
+        
+        \CommentTok{// FASE 2: CALCULAR INTERACCIONES CON ESTA BALDOSA}
+        \CommentTok{// Ahora todos los hilos pueden leer de memoria compartida}
+        \KeywordTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ i }\OperatorTok{=} \DecValTok{0}\OperatorTok{;}\NormalTok{ i }\OperatorTok{\textless{}} \DecValTok{256}\OperatorTok{;}\NormalTok{ i}\OperatorTok{++)} \OperatorTok{\{}
+            \DataTypeTok{vec4}\NormalTok{ other }\OperatorTok{=}\NormalTok{ sharedPos}\OperatorTok{[}\NormalTok{i}\OperatorTok{];}
+            \DataTypeTok{vec3}\NormalTok{ diff }\OperatorTok{=}\NormalTok{ other}\OperatorTok{.}\FunctionTok{xyz} \OperatorTok{{-}}\NormalTok{ myPos}\OperatorTok{;}
+            \DataTypeTok{float}\NormalTok{ distSq }\OperatorTok{=} \BuiltInTok{dot}\OperatorTok{(}\NormalTok{diff}\OperatorTok{,}\NormalTok{ diff}\OperatorTok{);}
+            
+            \CommentTok{// Aplicar softening}
+            \DataTypeTok{float}\NormalTok{ softSq }\OperatorTok{=}\NormalTok{ softening }\OperatorTok{*}\NormalTok{ softening}\OperatorTok{;}
+            \DataTypeTok{float}\NormalTok{ distSqSoft }\OperatorTok{=}\NormalTok{ distSq }\OperatorTok{+}\NormalTok{ softSq}\OperatorTok{;}
+            \DataTypeTok{float}\NormalTok{ dist }\OperatorTok{=} \BuiltInTok{sqrt}\OperatorTok{(}\NormalTok{distSqSoft}\OperatorTok{);}
+            
+            \CommentTok{// Calcular aceleración}
+            \KeywordTok{if} \OperatorTok{(}\NormalTok{dist }\OperatorTok{\textgreater{}} \FloatTok{0.001} \OperatorTok{\&\&}\NormalTok{ other}\OperatorTok{.}\FunctionTok{w} \OperatorTok{\textgreater{}} \FloatTok{0.0}\OperatorTok{)} \OperatorTok{\{}
+                \DataTypeTok{float}\NormalTok{ f }\OperatorTok{=} \OperatorTok{(}\NormalTok{gravity }\OperatorTok{*}\NormalTok{ other}\OperatorTok{.}\FunctionTok{w}\OperatorTok{)} \OperatorTok{/} \OperatorTok{(}\NormalTok{distSqSoft }\OperatorTok{*}\NormalTok{ dist}\OperatorTok{);}
+\NormalTok{                acc }\OperatorTok{+=}\NormalTok{ diff }\OperatorTok{*}\NormalTok{ f}\OperatorTok{;}  \CommentTok{// Acumular aceleración}
+            \OperatorTok{\}}
+        \OperatorTok{\}}
+        
+        \CommentTok{// BARRERA ANTES DE LA SIGUIENTE BALDOSA}
+        \BuiltInTok{barrier}\OperatorTok{();}
+    \OperatorTok{\}}
+    
+    \CommentTok{// Aceleración total calculada, proceder con integración}
+    \CommentTok{// ...}
+\OperatorTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Ventajas del tiling:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Reducción de accesos a memoria global}:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Sin tiling: (N) accesos a memoria global por partícula
+  \item
+    Con tiling: (N/256) accesos a memoria global + (256) accesos a
+    memoria compartida
+  \item
+    Memoria compartida es \textasciitilde100x más rápida que memoria
+    global
+  \end{itemize}
+\item
+  \textbf{Coalescencia de memoria}:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Los hilos acceden a memoria contigua simultáneamente
+  \item
+    Mejora el ancho de banda de memoria
+  \end{itemize}
+\item
+  \textbf{Reutilización de datos}:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Cada partícula de la baldosa se lee una vez pero se usa por todos
+    los hilos
+  \item
+    Reduce el tráfico total de memoria
+  \end{itemize}
+\end{enumerate}
+
+\textbf{Análisis de complejidad:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Operaciones aritméticas}: O(N²) - no se puede evitar
+\item
+  \textbf{Accesos a memoria global}: O(N²/256) - reducido por tiling
+\item
+  \textbf{Accesos a memoria compartida}: O(N²) - pero ultra-rápida
+\end{itemize}
+
+\textbf{Parámetros del algoritmo:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Tamaño de baldosa (T)}: 256 partículas (tamaño óptimo para la
+  mayoría de GPUs)
+\item
+  \textbf{Grupos de trabajo}: \texttt{(numParticles\ +\ 255)\ /\ 256}
+  grupos
+\item
+  \textbf{Hilos por grupo}: 256 (coincide con tamaño de baldosa)
+\end{itemize}
+
+\subsubsection{5.3 Modelo de Materia
+Oscura}\label{modelo-de-materia-oscura}
+
+El modelo de materia oscura implementa un halo esférico siguiendo el
+perfil Navarro-Frenk-White (NFW), que es el modelo más utilizado para
+describir la distribución de materia oscura en halos galácticos.
+
+\paragraph{5.3.1 Perfil de Densidad NFW}\label{perfil-de-densidad-nfw}
+
+El perfil de densidad NFW completo es:
+
+\[ \rho_{\text{NFW}}(r) = \frac{\rho_0}{(r/r_s)(1 + r/r_s)^2} \]
+
+donde: - (\rho\_0) es la densidad central característica - (r\_s) es el
+radio de escala (radio donde la pendiente cambia)
+
+\textbf{Masa encerrada (perfil completo):}
+
+\[ M_{\text{NFW}}(r) = 4\pi \rho_0 r_s^3
+\left[ \ln\left(1 + \frac{r}{r_s}\right) - \frac{r/r_s}{1 + r/r_s} \right]\]
+
+\paragraph{5.3.2 Aproximación
+Simplificada}\label{aproximaciuxf3n-simplificada}
+
+Para eficiencia computacional, se usa una aproximación simplificada:
+
+\[ M_{\text{enc,DM}}(r) \approx M_{\text{DM}}
+\frac{(r/r_s)^2}{(1 + r/r_s)^2} \]
+
+Esta aproximación: - Captura el comportamiento asintótico correcto - Es
+computacionalmente más eficiente (evita logaritmos) - Mantiene la forma
+general del perfil NFW
+
+\textbf{Implementación en el compute shader:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{// ============================================}
+\CommentTok{// MATERIA OSCURA: Halo NFW}
+\CommentTok{// ============================================}
+\KeywordTok{if} \OperatorTok{(}\NormalTok{darkMatterEnabled}\OperatorTok{)} \OperatorTok{\{}
+    \DataTypeTok{float}\NormalTok{ r }\OperatorTok{=} \BuiltInTok{length}\OperatorTok{(}\NormalTok{myPos}\OperatorTok{);}  \CommentTok{// Distancia al centro}
+    
+    \KeywordTok{if} \OperatorTok{(}\NormalTok{r }\OperatorTok{\textgreater{}} \FloatTok{0.001}\OperatorTok{)} \OperatorTok{\{}  \CommentTok{// Evitar división por cero}
+        \DataTypeTok{float}\NormalTok{ rs }\OperatorTok{=}\NormalTok{ darkMatterScaleRadius}\OperatorTok{;}  \CommentTok{// Radio de escala}
+        \DataTypeTok{float}\NormalTok{ x }\OperatorTok{=}\NormalTok{ r }\OperatorTok{/}\NormalTok{ rs}\OperatorTok{;}  \CommentTok{// Radio normalizado}
+        
+        \CommentTok{// Masa encerrada (aproximación NFW)}
+        \CommentTok{// M(r) = M\_DM * x² / (1 + x)²}
+        \DataTypeTok{float}\NormalTok{ enclosedMass }\OperatorTok{=}\NormalTok{ darkMatterMass }\OperatorTok{*} \OperatorTok{(}\NormalTok{x }\OperatorTok{*}\NormalTok{ x}\OperatorTok{)} \OperatorTok{/} \OperatorTok{((}\FloatTok{1.0} \OperatorTok{+}\NormalTok{ x}\OperatorTok{)} \OperatorTok{*} \OperatorTok{(}\FloatTok{1.0} \OperatorTok{+}\NormalTok{ x}\OperatorTok{));}
+        
+        \CommentTok{// Fuerza gravitacional del halo}
+        \CommentTok{// F = G * M\_enc(r) / r²}
+        \CommentTok{// Aplicar softening para estabilidad numérica}
+        \DataTypeTok{float}\NormalTok{ f\_dm }\OperatorTok{=} \OperatorTok{(}\NormalTok{gravity }\OperatorTok{*}\NormalTok{ enclosedMass}\OperatorTok{)} \OperatorTok{/} \OperatorTok{(}\NormalTok{r }\OperatorTok{*}\NormalTok{ r }\OperatorTok{+}\NormalTok{ softening }\OperatorTok{*}\NormalTok{ softening}\OperatorTok{);}
+        
+        \CommentTok{// Dirección hacia el centro (fuerza atractiva)}
+        \DataTypeTok{vec3}\NormalTok{ dirToCenter }\OperatorTok{=} \OperatorTok{{-}}\BuiltInTok{normalize}\OperatorTok{(}\NormalTok{myPos}\OperatorTok{);}
+        
+        \CommentTok{// Aceleración adicional de materia oscura}
+\NormalTok{        acc }\OperatorTok{+=}\NormalTok{ dirToCenter }\OperatorTok{*}\NormalTok{ f\_dm}\OperatorTok{;}
+    \OperatorTok{\}}
+\OperatorTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+\paragraph{5.3.3 Propiedades del Halo
+NFW}\label{propiedades-del-halo-nfw}
+
+\textbf{Comportamiento asintótico:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Régimen interno} ((r \ll r\_s)):
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Densidad: (\rho \propto r\^{}\{-1\})
+  \item
+    Masa: (M(r) \propto r\^{}2)
+  \item
+    Fuerza: (F \propto r)
+  \end{itemize}
+\item
+  \textbf{Régimen externo} ((r \gg r\_s)):
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Densidad: (\rho \propto r\^{}\{-3\})
+  \item
+    Masa: (M(r) \approx) constante
+  \item
+    Fuerza: (F \propto r\^{}\{-2\}) (kepleriano)
+  \end{itemize}
+\end{enumerate}
+
+\textbf{Efecto en la curva de rotación:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Sin materia oscura}: (v(r) \propto r\^{}\{-1/2\}) (decrece con
+  distancia)
+\item
+  \textbf{Con materia oscura}: (v(r) \approx) constante a grandes
+  distancias (curva plana)
+\end{itemize}
+
+\paragraph{5.3.4 Curva de Rotación
+Teórica}\label{curva-de-rotaciuxf3n-teuxf3rica}
+
+Con materia oscura, la velocidad orbital total es:
+
+\[ v_{\text{orb}}(r) =
+\sqrt{\frac{G (M_{\text{baryon}}(r) + M_{\text{DM}}(r))}{r}} \]
+
+donde: - (M\_\{\text{baryon}\}(r)): Masa bariónica (estrellas, gas)
+encerrada - (M\_\{\text{DM}\}(r)): Masa de materia oscura encerrada
+
+\textbf{Contribuciones:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Masa bariónica}: Dominante en el centro, decrece rápidamente
+\item
+  \textbf{Materia oscura}: Despreciable en el centro, dominante en la
+  periferia
+\end{enumerate}
+
+\textbf{Resultado:}
+
+La curva de rotación plana (constante) a grandes distancias es una
+\textbf{firma observacional} de materia oscura, que no puede explicarse
+solo con masa bariónica.
+
+\paragraph{5.3.5 Parámetros del Modelo}\label{paruxe1metros-del-modelo}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2895}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3684}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3421}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Parámetro
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Valor Típico
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Descripción
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{darkMatterMass} & 50,000 & Masa total del halo de materia
+oscura \\
+\texttt{darkMatterScaleRadius} & 500 & Radio de escala (r\_s) del perfil
+NFW \\
+\end{longtable}
+
+\textbf{Ajuste de parámetros:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Mayor masa}: Curva de rotación más alta y plana
+\item
+  \textbf{Mayor radio de escala}: Transición más suave, halo más
+  extendido
+\item
+  \textbf{Combinación}: Permite ajustar la curva de rotación observada
+\end{itemize}
+
+\subsubsection{5.4 Métricas Físicas}\label{muxe9tricas-fuxedsicas}
+
+\paragraph{5.4.1 Energía Total}\label{energuxeda-total}
+
+\[ E_{\text{total}} = E_{\text{cinética}} +
+E_{\text{potencial}} \]
+
+\[ E_{\text{cinética}} = \sum_{i} \frac{1}{2} m_i v_i^2 \]
+
+\[ E_{\text{potencial}} = -\sum_{i<j}
+\frac{G m_i m_j}{r_{ij}} \]
+
+Para un sistema aislado, la energía total debe conservarse.
+
+\paragraph{5.4.2 Momento Angular}\label{momento-angular}
+
+\[ \vec{L} = \sum_{i} m_i (\vec{r}_i \times \vec{v}_i) \]
+
+\[ |\vec{L}| = \sqrt{L_x^2 + L_y^2 + L_z^2} \]
+
+El momento angular total también debe conservarse.
+
+\paragraph{5.4.3 Dispersión de
+Velocidades}\label{dispersiuxf3n-de-velocidades}
+
+\[ \sigma_v =
+\sqrt{\frac{1}{M_{\text{total}}} \sum_{i} m_i |\vec{v}_i - \vec{v}_{\text{CM}}|^2}
+\]
+
+donde (\vec{v}\_\{\text{CM}\}) es la velocidad del centro de masa.
+
+\paragraph{5.4.4 Curva de Rotación}\label{curva-de-rotaciuxf3n}
+
+Para cada distancia radial \(r\), se calcula la velocidad orbital
+promedio:
+
+\[ v_{\text{orb}}(r) = \frac{1}{N_r} \sum_{i \in \text{bin}(r)}
+|\vec{v}_i| \]
+
+donde \(N_r\) es el número de partículas en el bin radial.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{6. Arquitectura Técnica}\label{arquitectura-tuxe9cnica}
+
+\subsubsection{6.1 Arquitectura General}\label{arquitectura-general}
+
+\begin{verbatim}
+┌─────────────────────────────────────────┐
+│         Aplicación Principal            │
+│         (main.cpp)                      │
+└──────────────┬──────────────────────────┘
+               │
+    ┌───────────┴───────────┐
+    │                       │
+┌───▼────┐            ┌────▼────┐
+│ CPU   │            │   GPU    │
+│       │            │          │
+│ - UI  │◄──────────►│ Compute  │
+│ - I/O │            │ Shader   │
+│ - Mét.│            │ (Física) │
+└───────┘            └────┬─────┘
+                         │
+                    ┌────▼────┐
+                    │ Render  │
+                    │ Shaders │
+                    │ (Visual)│
+                    └─────────┘
+\end{verbatim}
+
+\subsubsection{6.2 Pipeline de Computación
+GPU}\label{pipeline-de-computaciuxf3n-gpu}
+
+\paragraph{6.2.1 Compute Shader
+(Física)}\label{compute-shader-fuxedsica}
+
+\textbf{Estructura de datos:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\KeywordTok{struct}\NormalTok{ Particle }\OperatorTok{\{}
+    \DataTypeTok{vec4}\NormalTok{ pos}\OperatorTok{;}  \CommentTok{// xyz = posición, w = masa}
+    \DataTypeTok{vec4}\NormalTok{ vel}\OperatorTok{;}  \CommentTok{// xyz = velocidad, w = padding}
+\OperatorTok{\};}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Implementación Completa de Mecánica Traslacional:}
+
+El compute shader implementa mecánica traslacional mediante el siguiente
+código (archivo \texttt{shaders/nbody.comp}):
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\DataTypeTok{void} \FunctionTok{main}\OperatorTok{()} \OperatorTok{\{}
+    \DataTypeTok{uint}\NormalTok{ id }\OperatorTok{=} \BuiltInTok{gl\_GlobalInvocationID}\OperatorTok{.}\FunctionTok{x}\OperatorTok{;}
+    \KeywordTok{if} \OperatorTok{(}\NormalTok{id }\OperatorTok{\textgreater{}=}\NormalTok{ numParticles}\OperatorTok{)} \KeywordTok{return}\OperatorTok{;}
+
+    \CommentTok{// ============================================}
+    \CommentTok{// PASO 1: OBTENER POSICIÓN ACTUAL}
+    \CommentTok{// ============================================}
+    \DataTypeTok{vec3}\NormalTok{ myPos }\OperatorTok{=}\NormalTok{ particles}\OperatorTok{[}\NormalTok{id}\OperatorTok{].}\FunctionTok{pos}\OperatorTok{.}\FunctionTok{xyz}\OperatorTok{;}  \CommentTok{// Posición de la partícula i}
+    \DataTypeTok{vec3}\NormalTok{ acc }\OperatorTok{=} \DataTypeTok{vec3}\OperatorTok{(}\FloatTok{0.0}\OperatorTok{);}  \CommentTok{// Inicializar aceleración acumulada}
+
+    \CommentTok{// ============================================}
+    \CommentTok{// PASO 2: CALCULAR FUERZAS GRAVITACIONALES}
+    \CommentTok{// Aplicación de la Ley de Gravitación Universal}
+    \CommentTok{// F = G * m1 * m2 / r²}
+    \CommentTok{// ============================================}
+    
+    \CommentTok{// Algoritmo de tiling para optimizar acceso a memoria}
+    \KeywordTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ tile }\OperatorTok{=} \DecValTok{0}\OperatorTok{;}\NormalTok{ tile }\OperatorTok{\textless{}}\NormalTok{ numParticles}\OperatorTok{;}\NormalTok{ tile }\OperatorTok{+=} \DecValTok{256}\OperatorTok{)} \OperatorTok{\{}
+        \CommentTok{// Cargar baldosa de partículas a memoria compartida}
+        \DataTypeTok{uint}\NormalTok{ localIdx }\OperatorTok{=} \BuiltInTok{gl\_LocalInvocationID}\OperatorTok{.}\FunctionTok{x}\OperatorTok{;}
+        \KeywordTok{if} \OperatorTok{(}\NormalTok{tile }\OperatorTok{+}\NormalTok{ localIdx }\OperatorTok{\textless{}}\NormalTok{ numParticles}\OperatorTok{)} \OperatorTok{\{}
+\NormalTok{            sharedPos}\OperatorTok{[}\NormalTok{localIdx}\OperatorTok{]} \OperatorTok{=}\NormalTok{ particles}\OperatorTok{[}\NormalTok{tile }\OperatorTok{+}\NormalTok{ localIdx}\OperatorTok{].}\FunctionTok{pos}\OperatorTok{;}
+        \OperatorTok{\}}
+        \BuiltInTok{barrier}\OperatorTok{();}  \CommentTok{// Sincronizar hilos}
+        
+        \CommentTok{// Calcular interacciones con partículas de esta baldosa}
+        \KeywordTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ i }\OperatorTok{=} \DecValTok{0}\OperatorTok{;}\NormalTok{ i }\OperatorTok{\textless{}} \DecValTok{256}\OperatorTok{;}\NormalTok{ i}\OperatorTok{++)} \OperatorTok{\{}
+            \DataTypeTok{vec4}\NormalTok{ other }\OperatorTok{=}\NormalTok{ sharedPos}\OperatorTok{[}\NormalTok{i}\OperatorTok{];}
+            \DataTypeTok{vec3}\NormalTok{ diff }\OperatorTok{=}\NormalTok{ other}\OperatorTok{.}\FunctionTok{xyz} \OperatorTok{{-}}\NormalTok{ myPos}\OperatorTok{;}  \CommentTok{// Vector de separación r\_ij}
+            \DataTypeTok{float}\NormalTok{ distSq }\OperatorTok{=} \BuiltInTok{dot}\OperatorTok{(}\NormalTok{diff}\OperatorTok{,}\NormalTok{ diff}\OperatorTok{);}  \CommentTok{// r²}
+            
+            \CommentTok{// Softening para evitar singularidades}
+            \DataTypeTok{float}\NormalTok{ softSq }\OperatorTok{=}\NormalTok{ softening }\OperatorTok{*}\NormalTok{ softening}\OperatorTok{;}
+            \DataTypeTok{float}\NormalTok{ distSqSoft }\OperatorTok{=}\NormalTok{ distSq }\OperatorTok{+}\NormalTok{ softSq}\OperatorTok{;}
+            \DataTypeTok{float}\NormalTok{ dist }\OperatorTok{=} \BuiltInTok{sqrt}\OperatorTok{(}\NormalTok{distSqSoft}\OperatorTok{);}
+            
+            \CommentTok{// ============================================}
+            \CommentTok{// APLICACIÓN DE LA SEGUNDA LEY DE NEWTON}
+            \CommentTok{// a = F/m = (G*m\_j/r²) * r̂}
+            \CommentTok{// donde r̂ = diff/r es el vector unitario}
+            \CommentTok{// ============================================}
+            \KeywordTok{if} \OperatorTok{(}\NormalTok{dist }\OperatorTok{\textgreater{}} \FloatTok{0.001} \OperatorTok{\&\&}\NormalTok{ other}\OperatorTok{.}\FunctionTok{w} \OperatorTok{\textgreater{}} \FloatTok{0.0}\OperatorTok{)} \OperatorTok{\{}
+                \CommentTok{// Calcular aceleración: a = G * m\_j / r³ * r\_vec}
+                \CommentTok{// Nota: f = G*m\_j/(r²+ε²)\^{}(3/2) es la magnitud}
+                \DataTypeTok{float}\NormalTok{ f }\OperatorTok{=} \OperatorTok{(}\NormalTok{gravity }\OperatorTok{*}\NormalTok{ other}\OperatorTok{.}\FunctionTok{w}\OperatorTok{)} \OperatorTok{/} \OperatorTok{(}\NormalTok{distSqSoft }\OperatorTok{*}\NormalTok{ dist}\OperatorTok{);}
+\NormalTok{                acc }\OperatorTok{+=}\NormalTok{ diff }\OperatorTok{*}\NormalTok{ f}\OperatorTok{;}  \CommentTok{// Acumular aceleración vectorial}
+            \OperatorTok{\}}
+        \OperatorTok{\}}
+        \BuiltInTok{barrier}\OperatorTok{();}
+    \OperatorTok{\}}
+
+    \CommentTok{// ============================================}
+    \CommentTok{// PASO 3: MATERIA OSCURA (fuerza adicional)}
+    \CommentTok{// ============================================}
+    \KeywordTok{if} \OperatorTok{(}\NormalTok{darkMatterEnabled}\OperatorTok{)} \OperatorTok{\{}
+        \DataTypeTok{float}\NormalTok{ r }\OperatorTok{=} \BuiltInTok{length}\OperatorTok{(}\NormalTok{myPos}\OperatorTok{);}
+        \KeywordTok{if} \OperatorTok{(}\NormalTok{r }\OperatorTok{\textgreater{}} \FloatTok{0.001}\OperatorTok{)} \OperatorTok{\{}
+            \DataTypeTok{float}\NormalTok{ rs }\OperatorTok{=}\NormalTok{ darkMatterScaleRadius}\OperatorTok{;}
+            \DataTypeTok{float}\NormalTok{ x }\OperatorTok{=}\NormalTok{ r }\OperatorTok{/}\NormalTok{ rs}\OperatorTok{;}
+            \DataTypeTok{float}\NormalTok{ enclosedMass }\OperatorTok{=}\NormalTok{ darkMatterMass }\OperatorTok{*} \OperatorTok{(}\NormalTok{x }\OperatorTok{*}\NormalTok{ x}\OperatorTok{)} \OperatorTok{/} \OperatorTok{((}\FloatTok{1.0} \OperatorTok{+}\NormalTok{ x}\OperatorTok{)} \OperatorTok{*} \OperatorTok{(}\FloatTok{1.0} \OperatorTok{+}\NormalTok{ x}\OperatorTok{));}
+            \DataTypeTok{float}\NormalTok{ f\_dm }\OperatorTok{=} \OperatorTok{(}\NormalTok{gravity }\OperatorTok{*}\NormalTok{ enclosedMass}\OperatorTok{)} \OperatorTok{/} \OperatorTok{(}\NormalTok{r }\OperatorTok{*}\NormalTok{ r }\OperatorTok{+}\NormalTok{ softening }\OperatorTok{*}\NormalTok{ softening}\OperatorTok{);}
+            \DataTypeTok{vec3}\NormalTok{ dirToCenter }\OperatorTok{=} \OperatorTok{{-}}\BuiltInTok{normalize}\OperatorTok{(}\NormalTok{myPos}\OperatorTok{);}
+\NormalTok{            acc }\OperatorTok{+=}\NormalTok{ dirToCenter }\OperatorTok{*}\NormalTok{ f\_dm}\OperatorTok{;}  \CommentTok{// Aceleración adicional}
+        \OperatorTok{\}}
+    \OperatorTok{\}}
+
+    \CommentTok{// ============================================}
+    \CommentTok{// PASO 4: INTEGRACIÓN DE ECUACIONES DE MOVIMIENTO}
+    \CommentTok{// Ecuaciones traslacionales:}
+    \CommentTok{//   dv/dt = a  →  v(t+Δt) = v(t) + a(t)*Δt}
+    \CommentTok{//   dr/dt = v  →  r(t+Δt) = r(t) + v(t+Δt)*Δt}
+    \CommentTok{// ============================================}
+    
+    \CommentTok{// Actualizar velocidad (Euler semi{-}implícito)}
+\NormalTok{    particles}\OperatorTok{[}\NormalTok{id}\OperatorTok{].}\FunctionTok{vel}\OperatorTok{.}\FunctionTok{xyz} \OperatorTok{+=}\NormalTok{ acc }\OperatorTok{*}\NormalTok{ dt}\OperatorTok{;}
+    
+    \CommentTok{// Actualizar posición usando la velocidad actualizada}
+\NormalTok{    particles}\OperatorTok{[}\NormalTok{id}\OperatorTok{].}\FunctionTok{pos}\OperatorTok{.}\FunctionTok{xyz} \OperatorTok{+=}\NormalTok{ particles}\OperatorTok{[}\NormalTok{id}\OperatorTok{].}\FunctionTok{vel}\OperatorTok{.}\FunctionTok{xyz} \OperatorTok{*}\NormalTok{ dt}\OperatorTok{;}
+\OperatorTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Explicación del Flujo de Mecánica Traslacional:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{Inicialización}: Cada hilo GPU obtiene la posición actual de
+  su partícula asignada.
+\item
+  \textbf{Cálculo de Aceleración}:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Se calcula la aceleración total sumando las contribuciones de todas
+    las demás partículas
+  \item
+    Cada contribución sigue: (\vec{a}\emph{\{ij\} =
+    \frac{G m_j}{r_{ij}^3} \vec{r}}\{ij\})
+  \item
+    Esto es equivalente a aplicar la Segunda Ley de Newton: (\vec{a} =
+    \frac{\vec{F}}{m})
+  \end{itemize}
+\item
+  \textbf{Integración Temporal}:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    \textbf{Velocidad}: Se actualiza usando la aceleración calculada
+  \item
+    \textbf{Posición}: Se actualiza usando la velocidad recién calculada
+  \item
+    Este es el método de Euler semi-implícito (symplectic)
+  \end{itemize}
+\end{enumerate}
+
+\textbf{Parámetros uniformes:} - \texttt{dt}: Paso de tiempo para
+integración - \texttt{softening}: Parámetro de suavizado gravitacional -
+\texttt{gravity}: Constante gravitacional (G) - \texttt{numParticles}:
+Número total de partículas - \texttt{darkMatterEnabled}:
+Activar/desactivar materia oscura - \texttt{darkMatterMass}: Masa total
+del halo - \texttt{darkMatterScaleRadius}: Radio de escala NFW
+
+\paragraph{6.2.2 Vertex Shader
+(Renderizado)}\label{vertex-shader-renderizado}
+
+El vertex shader (\texttt{render.vert}) lee directamente del SSBO y
+transforma las posiciones de las partículas al espacio de pantalla:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\PreprocessorTok{\#version 430 core}
+\KeywordTok{layout}\OperatorTok{(}\DataTypeTok{location} \OperatorTok{=} \DecValTok{0}\OperatorTok{)} \DataTypeTok{in} \DataTypeTok{vec3}\NormalTok{ aPos}\OperatorTok{;} \CommentTok{// Dummy, no se usa realmente}
+
+\KeywordTok{struct}\NormalTok{ Particle }\OperatorTok{\{}
+    \DataTypeTok{vec4}\NormalTok{ pos}\OperatorTok{;}  \CommentTok{// xyz = posición, w = masa}
+    \DataTypeTok{vec4}\NormalTok{ vel}\OperatorTok{;}  \CommentTok{// xyz = velocidad, w = padding}
+\OperatorTok{\};}
+
+\CommentTok{// Acceso directo al buffer de partículas desde GPU}
+\KeywordTok{layout}\OperatorTok{(}\DataTypeTok{std430}\OperatorTok{,} \DataTypeTok{binding} \OperatorTok{=} \DecValTok{0}\OperatorTok{)} \KeywordTok{buffer}\NormalTok{ PosBuffer }\OperatorTok{\{}
+\NormalTok{    Particle particles}\OperatorTok{[];}
+\OperatorTok{\};}
+
+\CommentTok{// Matrices de transformación (CPU → GPU)}
+\KeywordTok{uniform} \DataTypeTok{mat4}\NormalTok{ view}\OperatorTok{;}        \CommentTok{// Matriz de vista (cámara)}
+\KeywordTok{uniform} \DataTypeTok{mat4}\NormalTok{ projection}\OperatorTok{;}  \CommentTok{// Matriz de proyección (perspectiva)}
+
+\DataTypeTok{out} \DataTypeTok{float}\NormalTok{ vVelocity}\OperatorTok{;} \CommentTok{// Pasar velocidad al fragment shader}
+
+\DataTypeTok{void} \FunctionTok{main}\OperatorTok{()} \OperatorTok{\{}
+    \CommentTok{// ============================================}
+    \CommentTok{// LECTURA DIRECTA DEL SSBO}
+    \CommentTok{// ============================================}
+    \CommentTok{// gl\_VertexID es el índice de la partícula (0 a numParticles{-}1)}
+    \CommentTok{// No necesitamos VBO tradicional, leemos directamente del SSBO}
+    \DataTypeTok{vec4}\NormalTok{ p }\OperatorTok{=}\NormalTok{ particles}\OperatorTok{[}\BuiltInTok{gl\_VertexID}\OperatorTok{].}\FunctionTok{pos}\OperatorTok{;}
+    
+    \CommentTok{// ============================================}
+    \CommentTok{// CÁLCULO DE MAGNITUD DE VELOCIDAD}
+    \CommentTok{// ============================================}
+    \CommentTok{// La velocidad se usa para el mapa de calor en el fragment shader}
+    \CommentTok{// v = |v⃗| = √(v\_x² + v\_y² + v\_z²)}
+\NormalTok{    vVelocity }\OperatorTok{=} \BuiltInTok{length}\OperatorTok{(}\NormalTok{particles}\OperatorTok{[}\BuiltInTok{gl\_VertexID}\OperatorTok{].}\FunctionTok{vel}\OperatorTok{.}\FunctionTok{xyz}\OperatorTok{);}
+    
+    \CommentTok{// ============================================}
+    \CommentTok{// TRANSFORMACIÓN AL ESPACIO DE PANTALLA}
+    \CommentTok{// ============================================}
+    \CommentTok{// Pipeline de transformación:}
+    \CommentTok{// 1. Espacio local (posición de partícula) → Espacio de mundo}
+    \CommentTok{// 2. Espacio de mundo → Espacio de vista (view matrix)}
+    \CommentTok{// 3. Espacio de vista → Espacio de clip (projection matrix)}
+    \BuiltInTok{gl\_Position} \OperatorTok{=}\NormalTok{ projection }\OperatorTok{*}\NormalTok{ view }\OperatorTok{*} \DataTypeTok{vec4}\OperatorTok{(}\NormalTok{p}\OperatorTok{.}\FunctionTok{xyz}\OperatorTok{,} \FloatTok{1.0}\OperatorTok{);}
+    
+    \CommentTok{// Tamaño del punto en píxeles (para glDrawArrays con GL\_POINTS)}
+    \BuiltInTok{gl\_PointSize} \OperatorTok{=} \FloatTok{2.0}\OperatorTok{;} \CommentTok{// Puntos pequeños para ver densidad}
+\OperatorTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Características clave:} - \textbf{Lectura directa del SSBO}: No
+requiere VBO tradicional, usa \texttt{gl\_VertexID} para indexar -
+\textbf{Transformación 3D}: Aplica matrices de vista y proyección para
+renderizado en perspectiva - \textbf{Paso de datos}: Envía la magnitud
+de velocidad al fragment shader para visualización
+
+\paragraph{6.2.3 Fragment Shader
+(Visualización)}\label{fragment-shader-visualizaciuxf3n}
+
+El fragment shader (\texttt{render.frag}) implementa un mapa de calor
+basado en la energía cinética (velocidad) de las partículas:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\PreprocessorTok{\#version 430 core}
+\DataTypeTok{out} \DataTypeTok{vec4}\NormalTok{ FragColor}\OperatorTok{;}
+\DataTypeTok{in} \DataTypeTok{float}\NormalTok{ vVelocity}\OperatorTok{;} \CommentTok{// Velocidad recibida del vertex shader}
+
+\DataTypeTok{void} \FunctionTok{main}\OperatorTok{()} \OperatorTok{\{}
+    \CommentTok{// ============================================}
+    \CommentTok{// MAPA DE CALOR TERMODINÁMICO}
+    \CommentTok{// Representa energía cinética: E\_cin = ½mv²}
+    \CommentTok{// ============================================}
+    
+    \CommentTok{// Colores base del mapa de calor (escala termodinámica)}
+    \DataTypeTok{vec3}\NormalTok{ cold }\OperatorTok{=} \DataTypeTok{vec3}\OperatorTok{(}\FloatTok{0.1}\OperatorTok{,} \FloatTok{0.3}\OperatorTok{,} \FloatTok{0.8}\OperatorTok{);}      \CommentTok{// Azul profundo (baja energía)}
+    \DataTypeTok{vec3}\NormalTok{ medium }\OperatorTok{=} \DataTypeTok{vec3}\OperatorTok{(}\FloatTok{0.2}\OperatorTok{,} \FloatTok{0.8}\OperatorTok{,} \FloatTok{0.4}\OperatorTok{);}    \CommentTok{// Verde (energía media)}
+    \DataTypeTok{vec3}\NormalTok{ hot }\OperatorTok{=} \DataTypeTok{vec3}\OperatorTok{(}\FloatTok{1.0}\OperatorTok{,} \FloatTok{0.6}\OperatorTok{,} \FloatTok{0.1}\OperatorTok{);}       \CommentTok{// Naranja (alta energía)}
+    \DataTypeTok{vec3}\NormalTok{ veryHot }\OperatorTok{=} \DataTypeTok{vec3}\OperatorTok{(}\FloatTok{1.0}\OperatorTok{,} \FloatTok{1.0}\OperatorTok{,} \FloatTok{1.0}\OperatorTok{);}   \CommentTok{// Blanco (muy alta energía)}
+    
+    \CommentTok{// ============================================}
+    \CommentTok{// NORMALIZACIÓN DE VELOCIDAD}
+    \CommentTok{// ============================================}
+    \CommentTok{// Normalizar velocidad al rango [0, 1]}
+    \CommentTok{// Factor 20.0 ajusta la escala según velocidades típicas del sistema}
+    \CommentTok{// v\_norm = clamp(v / v\_max, 0, 1)}
+    \DataTypeTok{float}\NormalTok{ t }\OperatorTok{=} \BuiltInTok{clamp}\OperatorTok{(}\NormalTok{vVelocity }\OperatorTok{/} \FloatTok{20.0}\OperatorTok{,} \FloatTok{0.0}\OperatorTok{,} \FloatTok{1.0}\OperatorTok{);}
+    
+    \CommentTok{// ============================================}
+    \CommentTok{// INTERPOLACIÓN DE COLORES}
+    \CommentTok{// ============================================}
+    \CommentTok{// Tres regiones de interpolación para transición suave}
+    \DataTypeTok{vec3}\NormalTok{ color}\OperatorTok{;}
+    \KeywordTok{if} \OperatorTok{(}\NormalTok{t }\OperatorTok{\textless{}} \FloatTok{0.33}\OperatorTok{)} \OperatorTok{\{}
+        \CommentTok{// Región 1: Azul → Verde (baja a media energía)}
+        \CommentTok{// Interpolación lineal: color = cold + (medium {-} cold) * factor}
+\NormalTok{        color }\OperatorTok{=} \BuiltInTok{mix}\OperatorTok{(}\NormalTok{cold}\OperatorTok{,}\NormalTok{ medium}\OperatorTok{,}\NormalTok{ t }\OperatorTok{*} \FloatTok{3.0}\OperatorTok{);}
+    \OperatorTok{\}} \KeywordTok{else} \KeywordTok{if} \OperatorTok{(}\NormalTok{t }\OperatorTok{\textless{}} \FloatTok{0.66}\OperatorTok{)} \OperatorTok{\{}
+        \CommentTok{// Región 2: Verde → Naranja (media a alta energía)}
+        \CommentTok{// Re{-}escalar t al rango [0, 1] para esta región}
+\NormalTok{        color }\OperatorTok{=} \BuiltInTok{mix}\OperatorTok{(}\NormalTok{medium}\OperatorTok{,}\NormalTok{ hot}\OperatorTok{,} \OperatorTok{(}\NormalTok{t }\OperatorTok{{-}} \FloatTok{0.33}\OperatorTok{)} \OperatorTok{*} \FloatTok{3.0}\OperatorTok{);}
+    \OperatorTok{\}} \KeywordTok{else} \OperatorTok{\{}
+        \CommentTok{// Región 3: Naranja → Blanco (alta a muy alta energía)}
+\NormalTok{        color }\OperatorTok{=} \BuiltInTok{mix}\OperatorTok{(}\NormalTok{hot}\OperatorTok{,}\NormalTok{ veryHot}\OperatorTok{,} \OperatorTok{(}\NormalTok{t }\OperatorTok{{-}} \FloatTok{0.66}\OperatorTok{)} \OperatorTok{*} \FloatTok{3.0}\OperatorTok{);}
+    \OperatorTok{\}}
+    
+    \CommentTok{// ============================================}
+    \CommentTok{// BLENDING ADITIVO (GLOW EFFECT)}
+    \CommentTok{// ============================================}
+    \CommentTok{// Alpha bajo (0.15) es crucial para:}
+    \CommentTok{// 1. Blending aditivo: GL\_SRC\_ALPHA, GL\_ONE}
+    \CommentTok{// 2. Densidad volumétrica: acumulación de partículas genera "brillo"}
+    \CommentTok{// 3. Efecto de resplandor: regiones densas aparecen más brillantes}
+    \CommentTok{// }
+    \CommentTok{// Con blending aditivo:}
+    \CommentTok{//   Color\_final = Color\_actual + Color\_nuevo * alpha}
+    \CommentTok{// Esto permite que múltiples partículas superpuestas generen}
+    \CommentTok{// un efecto de brillo natural (glow) proporcional a la densidad}
+\NormalTok{    FragColor }\OperatorTok{=} \DataTypeTok{vec4}\OperatorTok{(}\NormalTok{color}\OperatorTok{,} \FloatTok{0.15}\OperatorTok{);} 
+\OperatorTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Características del sistema de visualización:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Mapa de Calor Termodinámico}:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Representa visualmente la energía cinética de las partículas
+  \item
+    Azul = baja velocidad (núcleos galácticos, regiones estables)
+  \item
+    Verde = velocidad media (disco galáctico)
+  \item
+    Naranja/Blanco = alta velocidad (partículas en órbitas rápidas o
+    escapar)
+  \end{itemize}
+\item
+  \textbf{Blending Aditivo}:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Permite que partículas superpuestas generen brillo acumulativo
+  \item
+    Regiones densas (núcleo galáctico) aparecen más brillantes
+  \item
+    Crea efecto de ``glow'' natural que representa densidad de materia
+  \end{itemize}
+\item
+  \textbf{Normalización Adaptativa}:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    El factor de escala (20.0) puede ajustarse según las velocidades
+    típicas del sistema
+  \item
+    Permite visualización clara de diferentes regímenes de velocidad
+  \end{itemize}
+\end{enumerate}
+
+\subsubsection{6.3 Gestión de Memoria}\label{gestiuxf3n-de-memoria}
+
+\paragraph{6.3.1 Shader Storage Buffer Object
+(SSBO)}\label{shader-storage-buffer-object-ssbo}
+
+El SSBO almacena todas las partículas en GPU:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{glGenBuffers}\OperatorTok{(}\DecValTok{1}\OperatorTok{,} \OperatorTok{\&}\NormalTok{ssbo}\OperatorTok{);}
+\NormalTok{glBindBuffer}\OperatorTok{(}\NormalTok{GL\_SHADER\_STORAGE\_BUFFER}\OperatorTok{,}\NormalTok{ ssbo}\OperatorTok{);}
+\NormalTok{glBufferData}\OperatorTok{(}\NormalTok{GL\_SHADER\_STORAGE\_BUFFER}\OperatorTok{,} 
+\NormalTok{             numParticles }\OperatorTok{*} \KeywordTok{sizeof}\OperatorTok{(}\NormalTok{Particle}\OperatorTok{),} 
+\NormalTok{             particles}\OperatorTok{.}\NormalTok{data}\OperatorTok{(),} 
+\NormalTok{             GL\_DYNAMIC\_DRAW}\OperatorTok{);}
+\NormalTok{glBindBufferBase}\OperatorTok{(}\NormalTok{GL\_SHADER\_STORAGE\_BUFFER}\OperatorTok{,} \DecValTok{0}\OperatorTok{,}\NormalTok{ ssbo}\OperatorTok{);}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Ventajas:} - Acceso directo desde compute y vertex shaders -
+Tamaño ilimitado (vs.~uniform buffers limitados) - Lectura/escritura
+desde GPU
+
+\paragraph{6.3.2 Memoria Compartida (Shared
+Memory)}\label{memoria-compartida-shared-memory}
+
+El compute shader utiliza memoria compartida para el tiling:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\DataTypeTok{shared} \DataTypeTok{vec4}\NormalTok{ sharedPos}\OperatorTok{[}\DecValTok{256}\OperatorTok{];} \CommentTok{// Visible para todo el grupo de trabajo}
+\end{Highlighting}
+\end{Shaded}
+
+Esto permite acceso ultra-rápido a partículas dentro de la misma
+baldosa.
+
+\subsubsection{6.4 Sincronización}\label{sincronizaciuxf3n}
+
+\paragraph{6.4.1 Memory Barriers}\label{memory-barriers}
+
+Después del compute shader, se requiere una barrera de memoria:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{glMemoryBarrier}\OperatorTok{(}\NormalTok{GL\_SHADER\_STORAGE\_BARRIER\_BIT }\OperatorTok{|} 
+\NormalTok{                GL\_VERTEX\_ATTRIB\_ARRAY\_BARRIER\_BIT}\OperatorTok{);}
+\end{Highlighting}
+\end{Shaded}
+
+Esto asegura que: 1. El compute shader termine completamente 2. Los
+datos estén disponibles para el vertex shader 3. No haya condiciones de
+carrera
+
+\paragraph{6.4.2 Sincronización en Compute
+Shader}\label{sincronizaciuxf3n-en-compute-shader}
+
+Dentro del shader, se usan barreras para sincronizar hilos:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\BuiltInTok{barrier}\OperatorTok{();}              \CommentTok{// Sincronización de ejecución}
+\BuiltInTok{memoryBarrierShared}\OperatorTok{();}  \CommentTok{// Sincronización de memoria compartida}
+\end{Highlighting}
+\end{Shaded}
+
+\subsubsection{6.5 Pipeline de
+Renderizado}\label{pipeline-de-renderizado}
+
+\begin{verbatim}
+1. Clear buffers (color + depth)
+2. Activate additive blending (GL_SRC_ALPHA, GL_ONE)
+3. Bind SSBO
+4. Set uniforms (view, projection)
+5. Draw points (glDrawArrays(GL_POINTS, 0, numParticles))
+6. Render ImGui UI
+7. Swap buffers
+\end{verbatim}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{7. Implementación}\label{implementaciuxf3n}
+
+\subsubsection{7.1 Estructura del
+Código}\label{estructura-del-cuxf3digo}
+
+\begin{verbatim}
+Galaxia/
+├── src/
+│   ├── main.cpp              # Aplicación principal
+│   └── GalaxyGenerator.hpp   # Generación de condiciones iniciales
+├── shaders/
+│   ├── nbody.comp            # Compute shader (física)
+│   ├── render.vert           # Vertex shader
+│   └── render.frag           # Fragment shader
+└── CMakeLists.txt            # Sistema de build
+\end{verbatim}
+
+\subsubsection{7.2 Loop Principal}\label{loop-principal}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ControlFlowTok{while} \OperatorTok{(!}\NormalTok{glfwWindowShouldClose}\OperatorTok{(}\NormalTok{window}\OperatorTok{))} \OperatorTok{\{}
+    \CommentTok{// 1. Calcular dt}
+\NormalTok{    dt }\OperatorTok{=}\NormalTok{ isPaused }\OperatorTok{?} \FloatTok{0.0}\BuiltInTok{f} \OperatorTok{:} \OperatorTok{(}\NormalTok{baseDt }\OperatorTok{*}\NormalTok{ timeScale}\OperatorTok{);}
+    
+    \CommentTok{// 2. Física (Compute Shader)}
+    \ControlFlowTok{if} \OperatorTok{(!}\NormalTok{isPaused}\OperatorTok{)} \OperatorTok{\{}
+\NormalTok{        computeShader}\OperatorTok{{-}\textgreater{}}\NormalTok{use}\OperatorTok{();}
+        \CommentTok{// Set uniforms}
+\NormalTok{        glDispatchCompute}\OperatorTok{(}\NormalTok{numGroups}\OperatorTok{,} \DecValTok{1}\OperatorTok{,} \DecValTok{1}\OperatorTok{);}
+\NormalTok{        glMemoryBarrier}\OperatorTok{(...);}
+    \OperatorTok{\}}
+    
+    \CommentTok{// 3. Renderizado}
+\NormalTok{    glClear}\OperatorTok{(...);}
+\NormalTok{    renderShader}\OperatorTok{{-}\textgreater{}}\NormalTok{use}\OperatorTok{();}
+\NormalTok{    glDrawArrays}\OperatorTok{(}\NormalTok{GL\_POINTS}\OperatorTok{,} \DecValTok{0}\OperatorTok{,}\NormalTok{ numParticles}\OperatorTok{);}
+    
+    \CommentTok{// 4. Calcular métricas (cada N frames)}
+    \ControlFlowTok{if} \OperatorTok{(}\NormalTok{frameCount }\OperatorTok{\%} \DecValTok{30} \OperatorTok{==} \DecValTok{0}\OperatorTok{)} \OperatorTok{\{}
+        \CommentTok{// Leer datos del SSBO}
+        \CommentTok{// Calcular energía, momento angular, etc.}
+    \OperatorTok{\}}
+    
+    \CommentTok{// 5. UI (ImGui)}
+\NormalTok{    ImGui}\OperatorTok{::}\NormalTok{NewFrame}\OperatorTok{();}
+    \CommentTok{// Render UI}
+\NormalTok{    ImGui}\OperatorTok{::}\NormalTok{Render}\OperatorTok{();}
+    
+    \CommentTok{// 6. Swap buffers}
+\NormalTok{    glfwSwapBuffers}\OperatorTok{(}\NormalTok{window}\OperatorTok{);}
+\NormalTok{    glfwPollEvents}\OperatorTok{();}
+\OperatorTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+\subsubsection{7.3 Generación de
+Galaxias}\label{generaciuxf3n-de-galaxias}
+
+El algoritmo completo de generación de galaxias está implementado en
+\texttt{GalaxyGenerator.hpp}. A continuación se muestra el flujo
+completo:
+
+\textbf{Función principal:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\BuiltInTok{std::}\NormalTok{vector}\OperatorTok{\textless{}}\NormalTok{Particle}\OperatorTok{\textgreater{}}\NormalTok{ generateGalaxy}\OperatorTok{(}\DataTypeTok{int}\NormalTok{ numParticles}\OperatorTok{,} \DataTypeTok{float}\NormalTok{ galaxyRadius }\OperatorTok{=} \FloatTok{1000.0}\BuiltInTok{f}\OperatorTok{)} \OperatorTok{\{}
+    \BuiltInTok{std::}\NormalTok{vector}\OperatorTok{\textless{}}\NormalTok{Particle}\OperatorTok{\textgreater{}}\NormalTok{ particles}\OperatorTok{;}
+\NormalTok{    particles}\OperatorTok{.}\NormalTok{reserve}\OperatorTok{(}\NormalTok{numParticles}\OperatorTok{);}
+    
+    \CommentTok{// ============================================}
+    \CommentTok{// INICIALIZACIÓN DE GENERADORES ALEATORIOS}
+    \CommentTok{// ============================================}
+    \BuiltInTok{std::}\NormalTok{random\_device rd}\OperatorTok{;}
+    \BuiltInTok{std::}\NormalTok{mt19937 gen}\OperatorTok{(}\NormalTok{rd}\OperatorTok{());}
+    
+    \CommentTok{// Distribuciones probabilísticas}
+    \BuiltInTok{std::}\NormalTok{exponential\_distribution}\OperatorTok{\textless{}}\DataTypeTok{float}\OperatorTok{\textgreater{}}\NormalTok{ radialDist}\OperatorTok{(}\FloatTok{1.0}\BuiltInTok{f} \OperatorTok{/} \OperatorTok{(}\NormalTok{galaxyRadius }\OperatorTok{*} \FloatTok{0.3}\BuiltInTok{f}\OperatorTok{));}
+    \BuiltInTok{std::}\NormalTok{normal\_distribution}\OperatorTok{\textless{}}\DataTypeTok{float}\OperatorTok{\textgreater{}}\NormalTok{ heightDist}\OperatorTok{(}\FloatTok{0.0}\BuiltInTok{f}\OperatorTok{,}\NormalTok{ galaxyRadius }\OperatorTok{*} \FloatTok{0.05}\BuiltInTok{f}\OperatorTok{);}
+    \BuiltInTok{std::}\NormalTok{uniform\_real\_distribution}\OperatorTok{\textless{}}\DataTypeTok{float}\OperatorTok{\textgreater{}}\NormalTok{ massDist}\OperatorTok{(}\FloatTok{0.5}\BuiltInTok{f}\OperatorTok{,} \FloatTok{2.0}\BuiltInTok{f}\OperatorTok{);}
+    \BuiltInTok{std::}\NormalTok{uniform\_real\_distribution}\OperatorTok{\textless{}}\DataTypeTok{float}\OperatorTok{\textgreater{}}\NormalTok{ angleDist}\OperatorTok{(}\FloatTok{0.0}\BuiltInTok{f}\OperatorTok{,} \FloatTok{2.0}\BuiltInTok{f} \OperatorTok{*}\NormalTok{ M\_PI}\OperatorTok{);}
+    
+    \CommentTok{// ============================================}
+    \CommentTok{// GENERACIÓN DE PARTÍCULAS DEL DISCO}
+    \CommentTok{// ============================================}
+    \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{int}\NormalTok{ i }\OperatorTok{=} \DecValTok{0}\OperatorTok{;}\NormalTok{ i }\OperatorTok{\textless{}}\NormalTok{ numParticles}\OperatorTok{;}\NormalTok{ i}\OperatorTok{++)} \OperatorTok{\{}
+\NormalTok{        Particle p}\OperatorTok{;}
+        
+        \CommentTok{// 1. Generar posición radial y angular}
+        \DataTypeTok{float}\NormalTok{ r }\OperatorTok{=}\NormalTok{ radialDist}\OperatorTok{(}\NormalTok{gen}\OperatorTok{);}
+\NormalTok{        r }\OperatorTok{=} \BuiltInTok{std::}\NormalTok{min}\OperatorTok{(}\NormalTok{r}\OperatorTok{,}\NormalTok{ galaxyRadius}\OperatorTok{);}
+        \DataTypeTok{float}\NormalTok{ angle }\OperatorTok{=}\NormalTok{ angleDist}\OperatorTok{(}\NormalTok{gen}\OperatorTok{);}
+        \DataTypeTok{float}\NormalTok{ height }\OperatorTok{=}\NormalTok{ heightDist}\OperatorTok{(}\NormalTok{gen}\OperatorTok{);}
+        
+        \CommentTok{// 2. Convertir a coordenadas cartesianas}
+\NormalTok{        p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{x }\OperatorTok{=}\NormalTok{ r }\OperatorTok{*} \BuiltInTok{std::}\NormalTok{cos}\OperatorTok{(}\NormalTok{angle}\OperatorTok{);}
+\NormalTok{        p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{y }\OperatorTok{=}\NormalTok{ height}\OperatorTok{;}
+\NormalTok{        p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{z }\OperatorTok{=}\NormalTok{ r }\OperatorTok{*} \BuiltInTok{std::}\NormalTok{sin}\OperatorTok{(}\NormalTok{angle}\OperatorTok{);}
+        
+        \CommentTok{// 3. Asignar masa (mayor cerca del centro)}
+        \DataTypeTok{float}\NormalTok{ massFactor }\OperatorTok{=} \FloatTok{1.0}\BuiltInTok{f} \OperatorTok{+} \OperatorTok{(}\FloatTok{1.0}\BuiltInTok{f} \OperatorTok{{-}}\NormalTok{ r }\OperatorTok{/}\NormalTok{ galaxyRadius}\OperatorTok{)} \OperatorTok{*} \FloatTok{2.0}\BuiltInTok{f}\OperatorTok{;}
+\NormalTok{        p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{w }\OperatorTok{=}\NormalTok{ massDist}\OperatorTok{(}\NormalTok{gen}\OperatorTok{)} \OperatorTok{*}\NormalTok{ massFactor}\OperatorTok{;}
+        
+        \CommentTok{// 4. Calcular velocidad orbital de equilibrio}
+        \DataTypeTok{float}\NormalTok{ centralMass }\OperatorTok{=} \FloatTok{1000.0}\BuiltInTok{f}\OperatorTok{;}
+        \DataTypeTok{float}\NormalTok{ diskMass }\OperatorTok{=}\NormalTok{ numParticles }\OperatorTok{*} \FloatTok{1.5}\BuiltInTok{f}\OperatorTok{;}
+        \DataTypeTok{float}\NormalTok{ scaleRadius }\OperatorTok{=}\NormalTok{ galaxyRadius }\OperatorTok{*} \FloatTok{0.3}\BuiltInTok{f}\OperatorTok{;}
+        \DataTypeTok{float}\NormalTok{ enclosedMass }\OperatorTok{=}\NormalTok{ centralMass }\OperatorTok{+}\NormalTok{ diskMass }\OperatorTok{*} \OperatorTok{(}\FloatTok{1.0}\BuiltInTok{f} \OperatorTok{{-}} \BuiltInTok{std::}\NormalTok{exp}\OperatorTok{({-}}\NormalTok{r }\OperatorTok{/}\NormalTok{ scaleRadius}\OperatorTok{));}
+        \DataTypeTok{float}\NormalTok{ orbitalSpeed }\OperatorTok{=} \BuiltInTok{std::}\NormalTok{sqrt}\OperatorTok{(}\FloatTok{1.0}\BuiltInTok{f} \OperatorTok{*}\NormalTok{ enclosedMass }\OperatorTok{/} \OperatorTok{(}\NormalTok{r }\OperatorTok{+} \FloatTok{1.0}\BuiltInTok{f}\OperatorTok{));}
+        
+        \CommentTok{// 5. Asignar componentes de velocidad tangencial}
+\NormalTok{        p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{x }\OperatorTok{=} \OperatorTok{{-}}\NormalTok{orbitalSpeed }\OperatorTok{*} \BuiltInTok{std::}\NormalTok{sin}\OperatorTok{(}\NormalTok{angle}\OperatorTok{);}
+\NormalTok{        p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{y }\OperatorTok{=} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{;}
+\NormalTok{        p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{z }\OperatorTok{=}\NormalTok{ orbitalSpeed }\OperatorTok{*} \BuiltInTok{std::}\NormalTok{cos}\OperatorTok{(}\NormalTok{angle}\OperatorTok{);}
+\NormalTok{        p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{w }\OperatorTok{=} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{;}
+        
+\NormalTok{        particles}\OperatorTok{.}\NormalTok{push\_back}\OperatorTok{(}\NormalTok{p}\OperatorTok{);}
+    \OperatorTok{\}}
+    
+    \CommentTok{// ============================================}
+    \CommentTok{// AGREGAR AGUJERO NEGRO CENTRAL}
+    \CommentTok{// ============================================}
+\NormalTok{    Particle blackHole}\OperatorTok{;}
+\NormalTok{    blackHole}\OperatorTok{.}\NormalTok{pos }\OperatorTok{=}\NormalTok{ glm}\OperatorTok{::}\NormalTok{vec4}\OperatorTok{(}\FloatTok{0.0}\BuiltInTok{f}\OperatorTok{,} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{,} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{,} \FloatTok{1000.0}\BuiltInTok{f}\OperatorTok{);}
+\NormalTok{    blackHole}\OperatorTok{.}\NormalTok{vel }\OperatorTok{=}\NormalTok{ glm}\OperatorTok{::}\NormalTok{vec4}\OperatorTok{(}\FloatTok{0.0}\BuiltInTok{f}\OperatorTok{,} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{,} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{,} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{);}
+\NormalTok{    particles}\OperatorTok{.}\NormalTok{push\_back}\OperatorTok{(}\NormalTok{blackHole}\OperatorTok{);}
+    
+    \ControlFlowTok{return}\NormalTok{ particles}\OperatorTok{;}
+\OperatorTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Características del algoritmo:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Distribución radial exponencial}: Crea un perfil de densidad
+  realista
+\item
+  \textbf{Disco delgado}: Altura gaussiana con σ ≈ 5\% del radio
+\item
+  \textbf{Velocidades equilibradas}: Calculadas para órbitas circulares
+  estables
+\item
+  \textbf{Masa concentrada}: Mayor densidad de masa hacia el centro
+\item
+  \textbf{Agujero negro central}: Partícula masiva que estabiliza el
+  sistema
+\end{enumerate}
+
+\subsubsection{7.4 Cálculo de Métricas}\label{cuxe1lculo-de-muxe9tricas}
+
+Las métricas físicas se calculan periódicamente para monitorear la
+evolución del sistema sin bloquear el renderizado. El código implementa
+lectura asíncrona y muestreo para optimizar el rendimiento.
+
+\textbf{Implementación en el loop principal:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{// Calcular métricas cada 30 frames (optimizado)}
+\ControlFlowTok{if} \OperatorTok{(}\NormalTok{frameCount }\OperatorTok{\%} \DecValTok{30} \OperatorTok{==} \DecValTok{0} \OperatorTok{\&\&}\NormalTok{ frameCount }\OperatorTok{\textgreater{}} \DecValTok{30}\OperatorTok{)} \OperatorTok{\{}
+    \CommentTok{// ============================================}
+    \CommentTok{// LECTURA ASÍNCRONA DEL SSBO}
+    \CommentTok{// ============================================}
+\NormalTok{    glBindBuffer}\OperatorTok{(}\NormalTok{GL\_SHADER\_STORAGE\_BUFFER}\OperatorTok{,}\NormalTok{ ssbo}\OperatorTok{);}
+    
+    \CommentTok{// Usar muestra representativa para reducir overhead}
+    \CommentTok{// Solo leer 5000 partículas si N \textgreater{} 5000}
+    \AttributeTok{const} \DataTypeTok{int}\NormalTok{ sampleSize }\OperatorTok{=} \BuiltInTok{std::}\NormalTok{min}\OperatorTok{(}\DecValTok{5000}\OperatorTok{,}\NormalTok{ numParticles}\OperatorTok{);}
+    \AttributeTok{const} \DataTypeTok{size\_t}\NormalTok{ dataSize }\OperatorTok{=}\NormalTok{ sampleSize }\OperatorTok{*} \KeywordTok{sizeof}\OperatorTok{(}\NormalTok{Particle}\OperatorTok{);}
+    
+    \CommentTok{// ============================================}
+    \CommentTok{// MAPEO ASÍNCRONO DEL BUFFER}
+    \CommentTok{// ============================================}
+    \CommentTok{// GL\_MAP\_UNSYNCHRONIZED\_BIT permite lectura sin bloquear}
+\NormalTok{    Particle}\OperatorTok{*}\NormalTok{ particles }\OperatorTok{=} \OperatorTok{(}\NormalTok{Particle}\OperatorTok{*)}\NormalTok{glMapBufferRange}\OperatorTok{(}
+\NormalTok{        GL\_SHADER\_STORAGE\_BUFFER}\OperatorTok{,} 
+        \DecValTok{0}\OperatorTok{,} 
+\NormalTok{        dataSize}\OperatorTok{,}
+\NormalTok{        GL\_MAP\_READ\_BIT }\OperatorTok{|}\NormalTok{ GL\_MAP\_UNSYNCHRONIZED\_BIT}
+    \OperatorTok{);}
+    
+    \ControlFlowTok{if} \OperatorTok{(}\NormalTok{particles}\OperatorTok{)} \OperatorTok{\{}
+        \CommentTok{// Copiar datos a vector local}
+        \BuiltInTok{std::}\NormalTok{vector}\OperatorTok{\textless{}}\NormalTok{Particle}\OperatorTok{\textgreater{}}\NormalTok{ particlesVec}\OperatorTok{(}\NormalTok{sampleSize}\OperatorTok{);}
+        \BuiltInTok{std::}\NormalTok{memcpy}\OperatorTok{(}\NormalTok{particlesVec}\OperatorTok{.}\NormalTok{data}\OperatorTok{(),}\NormalTok{ particles}\OperatorTok{,}\NormalTok{ dataSize}\OperatorTok{);}
+        
+        \CommentTok{// ============================================}
+        \CommentTok{// CÁLCULO DE MÉTRICAS}
+        \CommentTok{// ============================================}
+        \ControlFlowTok{if} \OperatorTok{(}\NormalTok{particlesVec}\OperatorTok{.}\NormalTok{size}\OperatorTok{()} \OperatorTok{\textgreater{}} \DecValTok{0} \OperatorTok{\&\&}\NormalTok{ particlesVec}\OperatorTok{[}\DecValTok{0}\OperatorTok{].}\NormalTok{pos}\OperatorTok{.}\NormalTok{w }\OperatorTok{\textgreater{}} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{)} \OperatorTok{\{}
+            \CommentTok{// Métricas rápidas (cada 30 frames)}
+            \DataTypeTok{float}\NormalTok{ angularMomentum }\OperatorTok{=}\NormalTok{ calculateAngularMomentum}\OperatorTok{(}\NormalTok{particlesVec}\OperatorTok{);}
+\NormalTok{            glm}\OperatorTok{::}\NormalTok{vec3 centerOfMass }\OperatorTok{=}\NormalTok{ calculateCenterOfMass}\OperatorTok{(}\NormalTok{particlesVec}\OperatorTok{);}
+            \DataTypeTok{float}\NormalTok{ velDispersion }\OperatorTok{=}\NormalTok{ calculateVelocityDispersion}\OperatorTok{(}\NormalTok{particlesVec}\OperatorTok{);}
+            
+            \CommentTok{// Energía total (cada 120 frames {-} O(N²) costoso)}
+            \ControlFlowTok{if} \OperatorTok{(}\NormalTok{frameCount }\OperatorTok{\%} \DecValTok{120} \OperatorTok{==} \DecValTok{0}\OperatorTok{)} \OperatorTok{\{}
+                \DataTypeTok{float}\NormalTok{ totalEnergy }\OperatorTok{=}\NormalTok{ calculateTotalEnergy}\OperatorTok{(}\NormalTok{particlesVec}\OperatorTok{);}
+\NormalTok{                energyHistory}\OperatorTok{.}\NormalTok{push\_back}\OperatorTok{(}\NormalTok{totalEnergy}\OperatorTok{);}
+                \CommentTok{// Mantener historial limitado}
+                \ControlFlowTok{if} \OperatorTok{(}\NormalTok{energyHistory}\OperatorTok{.}\NormalTok{size}\OperatorTok{()} \OperatorTok{\textgreater{}}\NormalTok{ maxHistorySize}\OperatorTok{)} \OperatorTok{\{}
+\NormalTok{                    energyHistory}\OperatorTok{.}\NormalTok{erase}\OperatorTok{(}\NormalTok{energyHistory}\OperatorTok{.}\NormalTok{begin}\OperatorTok{());}
+                \OperatorTok{\}}
+            \OperatorTok{\}}
+            
+            \CommentTok{// Actualizar otros historiales}
+\NormalTok{            angularMomentumHistory}\OperatorTok{.}\NormalTok{push\_back}\OperatorTok{(}\NormalTok{angularMomentum}\OperatorTok{);}
+\NormalTok{            centerOfMassX}\OperatorTok{.}\NormalTok{push\_back}\OperatorTok{(}\NormalTok{centerOfMass}\OperatorTok{.}\NormalTok{x}\OperatorTok{);}
+\NormalTok{            centerOfMassY}\OperatorTok{.}\NormalTok{push\_back}\OperatorTok{(}\NormalTok{centerOfMass}\OperatorTok{.}\NormalTok{y}\OperatorTok{);}
+\NormalTok{            centerOfMassZ}\OperatorTok{.}\NormalTok{push\_back}\OperatorTok{(}\NormalTok{centerOfMass}\OperatorTok{.}\NormalTok{z}\OperatorTok{);}
+\NormalTok{            velocityDispersion}\OperatorTok{.}\NormalTok{push\_back}\OperatorTok{(}\NormalTok{velDispersion}\OperatorTok{);}
+            
+            \CommentTok{// Curva de rotación (cada 60 frames)}
+            \ControlFlowTok{if} \OperatorTok{(}\NormalTok{frameCount }\OperatorTok{\%} \DecValTok{60} \OperatorTok{==} \DecValTok{0}\OperatorTok{)} \OperatorTok{\{}
+\NormalTok{                calculateRotationCurve}\OperatorTok{(}\NormalTok{particlesVec}\OperatorTok{,}\NormalTok{ rotationCurve}\OperatorTok{,}\NormalTok{ radialDistanceBins}\OperatorTok{);}
+\NormalTok{                calculateRadialMassDistribution}\OperatorTok{(}\NormalTok{particlesVec}\OperatorTok{,} 
+\NormalTok{                                                radialMassDistribution}\OperatorTok{,} 
+\NormalTok{                                                radialDistanceBins}\OperatorTok{);}
+            \OperatorTok{\}}
+        \OperatorTok{\}}
+        
+\NormalTok{        glUnmapBuffer}\OperatorTok{(}\NormalTok{GL\_SHADER\_STORAGE\_BUFFER}\OperatorTok{);}
+    \OperatorTok{\}}
+\NormalTok{    glBindBuffer}\OperatorTok{(}\NormalTok{GL\_SHADER\_STORAGE\_BUFFER}\OperatorTok{,} \DecValTok{0}\OperatorTok{);}
+\OperatorTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Optimizaciones implementadas:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Lectura asíncrona}: \texttt{GL\_MAP\_UNSYNCHRONIZED\_BIT}
+  evita bloqueo del pipeline GPU
+\item
+  \textbf{Muestreo representativo}: Solo se leen 5000 partículas para
+  sistemas grandes
+\item
+  \textbf{Cálculo diferencial}: Métricas costosas (energía O(N²)) se
+  calculan menos frecuentemente
+\item
+  \textbf{Historial limitado}: Se mantiene solo un buffer circular de
+  tamaño fijo
+\end{enumerate}
+
+\textbf{Funciones de cálculo de métricas:}
+
+Las funciones implementadas en \texttt{main.cpp} incluyen:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{calculateTotalEnergy()}: Calcula energía cinética + potencial
+  (O(N²))
+\item
+  \texttt{calculateAngularMomentum()}: Calcula momento angular total
+  (O(N))
+\item
+  \texttt{calculateCenterOfMass()}: Calcula centro de masa (O(N))
+\item
+  \texttt{calculateVelocityDispersion()}: Calcula dispersión de
+  velocidades (O(N))
+\item
+  \texttt{calculateRotationCurve()}: Calcula curva de rotación radial
+  (O(N))
+\item
+  \texttt{calculateRadialMassDistribution()}: Calcula distribución
+  radial de masa (O(N))
+\end{itemize}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{8. Análisis y Métricas}\label{anuxe1lisis-y-muxe9tricas}
+
+El simulador calcula múltiples métricas físicas para validar la
+precisión de la simulación y analizar el comportamiento del sistema.
+Estas métricas se calculan periódicamente para no bloquear el
+renderizado.
+
+\subsubsection{8.1 Conservación de
+Energía}\label{conservaciuxf3n-de-energuxeda}
+
+La energía total del sistema debe conservarse en un sistema aislado (sin
+fuerzas externas). Esta es una prueba fundamental de la precisión
+numérica.
+
+\textbf{Cálculo de energía total:}
+
+\[ E_{\text{total}} = E_{\text{cinética}} +
+E_{\text{potencial}} \]
+
+\[ E_{\text{cinética}} = \sum_{i} \frac{1}{2} m_i v_i^2 \]
+
+\[ E_{\text{potencial}} = -\sum_{i<j}
+\frac{G m_i m_j}{r_{ij}} \]
+
+\textbf{Implementación:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\DataTypeTok{float}\NormalTok{ calculateTotalEnergy}\OperatorTok{(}\AttributeTok{const} \BuiltInTok{std::}\NormalTok{vector}\OperatorTok{\textless{}}\NormalTok{Particle}\OperatorTok{\textgreater{}\&}\NormalTok{ particles}\OperatorTok{)} \OperatorTok{\{}
+    \DataTypeTok{float}\NormalTok{ kinetic }\OperatorTok{=} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{;}
+    \DataTypeTok{float}\NormalTok{ potential }\OperatorTok{=} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{;}
+    
+    \CommentTok{// Energía cinética: E\_cin = Σ ½mv²}
+    \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{size\_t}\NormalTok{ i }\OperatorTok{=} \DecValTok{0}\OperatorTok{;}\NormalTok{ i }\OperatorTok{\textless{}}\NormalTok{ particles}\OperatorTok{.}\NormalTok{size}\OperatorTok{();}\NormalTok{ i}\OperatorTok{++)} \OperatorTok{\{}
+        \DataTypeTok{float}\NormalTok{ mass }\OperatorTok{=}\NormalTok{ particles}\OperatorTok{[}\NormalTok{i}\OperatorTok{].}\NormalTok{pos}\OperatorTok{.}\NormalTok{w}\OperatorTok{;}
+\NormalTok{        glm}\OperatorTok{::}\NormalTok{vec3 vel}\OperatorTok{(}\NormalTok{particles}\OperatorTok{[}\NormalTok{i}\OperatorTok{].}\NormalTok{vel}\OperatorTok{.}\NormalTok{x}\OperatorTok{,}\NormalTok{ particles}\OperatorTok{[}\NormalTok{i}\OperatorTok{].}\NormalTok{vel}\OperatorTok{.}\NormalTok{y}\OperatorTok{,}\NormalTok{ particles}\OperatorTok{[}\NormalTok{i}\OperatorTok{].}\NormalTok{vel}\OperatorTok{.}\NormalTok{z}\OperatorTok{);}
+\NormalTok{        kinetic }\OperatorTok{+=} \FloatTok{0.5}\BuiltInTok{f} \OperatorTok{*}\NormalTok{ mass }\OperatorTok{*}\NormalTok{ glm}\OperatorTok{::}\NormalTok{dot}\OperatorTok{(}\NormalTok{vel}\OperatorTok{,}\NormalTok{ vel}\OperatorTok{);}
+    \OperatorTok{\}}
+    
+    \CommentTok{// Energía potencial: U = {-}Σ G*m\_i*m\_j/r\_ij}
+    \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{size\_t}\NormalTok{ i }\OperatorTok{=} \DecValTok{0}\OperatorTok{;}\NormalTok{ i }\OperatorTok{\textless{}}\NormalTok{ particles}\OperatorTok{.}\NormalTok{size}\OperatorTok{();}\NormalTok{ i}\OperatorTok{++)} \OperatorTok{\{}
+        \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{size\_t}\NormalTok{ j }\OperatorTok{=}\NormalTok{ i }\OperatorTok{+} \DecValTok{1}\OperatorTok{;}\NormalTok{ j }\OperatorTok{\textless{}}\NormalTok{ particles}\OperatorTok{.}\NormalTok{size}\OperatorTok{();}\NormalTok{ j}\OperatorTok{++)} \OperatorTok{\{}
+\NormalTok{            glm}\OperatorTok{::}\NormalTok{vec3 posI}\OperatorTok{(}\NormalTok{particles}\OperatorTok{[}\NormalTok{i}\OperatorTok{].}\NormalTok{pos}\OperatorTok{.}\NormalTok{x}\OperatorTok{,}\NormalTok{ particles}\OperatorTok{[}\NormalTok{i}\OperatorTok{].}\NormalTok{pos}\OperatorTok{.}\NormalTok{y}\OperatorTok{,}\NormalTok{ particles}\OperatorTok{[}\NormalTok{i}\OperatorTok{].}\NormalTok{pos}\OperatorTok{.}\NormalTok{z}\OperatorTok{);}
+\NormalTok{            glm}\OperatorTok{::}\NormalTok{vec3 posJ}\OperatorTok{(}\NormalTok{particles}\OperatorTok{[}\NormalTok{j}\OperatorTok{].}\NormalTok{pos}\OperatorTok{.}\NormalTok{x}\OperatorTok{,}\NormalTok{ particles}\OperatorTok{[}\NormalTok{j}\OperatorTok{].}\NormalTok{pos}\OperatorTok{.}\NormalTok{y}\OperatorTok{,}\NormalTok{ particles}\OperatorTok{[}\NormalTok{j}\OperatorTok{].}\NormalTok{pos}\OperatorTok{.}\NormalTok{z}\OperatorTok{);}
+\NormalTok{            glm}\OperatorTok{::}\NormalTok{vec3 diff }\OperatorTok{=}\NormalTok{ posJ }\OperatorTok{{-}}\NormalTok{ posI}\OperatorTok{;}
+            \DataTypeTok{float}\NormalTok{ distSq }\OperatorTok{=}\NormalTok{ glm}\OperatorTok{::}\NormalTok{dot}\OperatorTok{(}\NormalTok{diff}\OperatorTok{,}\NormalTok{ diff}\OperatorTok{);}
+            \DataTypeTok{float}\NormalTok{ softSq }\OperatorTok{=}\NormalTok{ softening }\OperatorTok{*}\NormalTok{ softening}\OperatorTok{;}
+            \DataTypeTok{float}\NormalTok{ dist }\OperatorTok{=}\NormalTok{ sqrt}\OperatorTok{(}\NormalTok{distSq }\OperatorTok{+}\NormalTok{ softSq}\OperatorTok{);}
+\NormalTok{            potential }\OperatorTok{{-}=}\NormalTok{ gravity }\OperatorTok{*}\NormalTok{ particles}\OperatorTok{[}\NormalTok{i}\OperatorTok{].}\NormalTok{pos}\OperatorTok{.}\NormalTok{w }\OperatorTok{*}\NormalTok{ particles}\OperatorTok{[}\NormalTok{j}\OperatorTok{].}\NormalTok{pos}\OperatorTok{.}\NormalTok{w }\OperatorTok{/}\NormalTok{ dist}\OperatorTok{;}
+        \OperatorTok{\}}
+    \OperatorTok{\}}
+    
+    \ControlFlowTok{return}\NormalTok{ kinetic }\OperatorTok{+}\NormalTok{ potential}\OperatorTok{;}
+\OperatorTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Error relativo:}
+
+\[ \text{Error} = \frac{|E(t) - E(0)|}{|E(0)|} \times 100\% \]
+
+\textbf{Criterios de evaluación:} - \textbf{Error \textless{} 1\%}:
+Excelente conservación (simulación muy precisa) - \textbf{Error
+\textless{} 5\%}: Buena conservación (aceptable para la mayoría de
+aplicaciones) - \textbf{Error \textgreater{} 5\%}: Requiere ajuste de
+parámetros (\texttt{dt}, \texttt{softening})
+
+\textbf{Factores que afectan la conservación:} - Paso de tiempo
+(\texttt{dt}): Valores más pequeños mejoran la conservación - Softening:
+Valores muy pequeños pueden causar errores grandes - Número de
+partículas: Más partículas pueden aumentar error acumulativo
+
+\subsubsection{8.2 Conservación de Momento
+Angular}\label{conservaciuxf3n-de-momento-angular}
+
+El momento angular total también debe conservarse en un sistema aislado
+(consecuencia de la simetría rotacional).
+
+\textbf{Cálculo de momento angular:}
+
+\[ \vec{L} = \sum_{i} m_i (\vec{r}_i \times \vec{v}_i) \]
+
+\[ |\vec{L}| = \sqrt{L_x^2 + L_y^2 + L_z^2} \]
+
+\textbf{Implementación:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\DataTypeTok{float}\NormalTok{ calculateAngularMomentum}\OperatorTok{(}\AttributeTok{const} \BuiltInTok{std::}\NormalTok{vector}\OperatorTok{\textless{}}\NormalTok{Particle}\OperatorTok{\textgreater{}\&}\NormalTok{ particles}\OperatorTok{)} \OperatorTok{\{}
+\NormalTok{    glm}\OperatorTok{::}\NormalTok{vec3 totalAngularMomentum}\OperatorTok{(}\FloatTok{0.0}\BuiltInTok{f}\OperatorTok{);}
+    
+    \ControlFlowTok{for} \OperatorTok{(}\AttributeTok{const} \KeywordTok{auto}\OperatorTok{\&}\NormalTok{ p }\OperatorTok{:}\NormalTok{ particles}\OperatorTok{)} \OperatorTok{\{}
+\NormalTok{        glm}\OperatorTok{::}\NormalTok{vec3 pos}\OperatorTok{(}\NormalTok{p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{x}\OperatorTok{,}\NormalTok{ p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{y}\OperatorTok{,}\NormalTok{ p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{z}\OperatorTok{);}
+\NormalTok{        glm}\OperatorTok{::}\NormalTok{vec3 vel}\OperatorTok{(}\NormalTok{p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{x}\OperatorTok{,}\NormalTok{ p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{y}\OperatorTok{,}\NormalTok{ p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{z}\OperatorTok{);}
+        \DataTypeTok{float}\NormalTok{ mass }\OperatorTok{=}\NormalTok{ p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{w}\OperatorTok{;}
+        \CommentTok{// L = r × p = m * (r × v)}
+\NormalTok{        totalAngularMomentum }\OperatorTok{+=}\NormalTok{ mass }\OperatorTok{*}\NormalTok{ glm}\OperatorTok{::}\NormalTok{cross}\OperatorTok{(}\NormalTok{pos}\OperatorTok{,}\NormalTok{ vel}\OperatorTok{);}
+    \OperatorTok{\}}
+    
+    \ControlFlowTok{return}\NormalTok{ glm}\OperatorTok{::}\NormalTok{length}\OperatorTok{(}\NormalTok{totalAngularMomentum}\OperatorTok{);}
+\OperatorTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Error relativo:}
+
+\[ \text{Error} = \frac{|\vec{L}(t) - \vec{L}(0)|}{|\vec{L}(0)|}
+\times 100\% \]
+
+\textbf{Interpretación:} - El momento angular debe conservarse
+perfectamente en teoría - Errores pequeños (\textless{} 1\%) indican
+buena precisión numérica - Errores grandes pueden indicar problemas de
+estabilidad
+
+\subsubsection{8.3 Curva de Rotación}\label{curva-de-rotaciuxf3n-1}
+
+La curva de rotación es una de las métricas más importantes para validar
+el modelo de materia oscura. Muestra la velocidad orbital en función de
+la distancia radial.
+
+\textbf{Cálculo:}
+
+Para cada distancia radial \(r\), se calcula la velocidad orbital
+promedio:
+
+\[ v_{\text{orb}}(r) = \frac{1}{N_r} \sum_{i \in \text{bin}(r)}
+|\vec{v}_i| \]
+
+donde \(N_r\) es el número de partículas en el bin radial.
+
+\textbf{Implementación:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\DataTypeTok{void}\NormalTok{ calculateRotationCurve}\OperatorTok{(}\AttributeTok{const} \BuiltInTok{std::}\NormalTok{vector}\OperatorTok{\textless{}}\NormalTok{Particle}\OperatorTok{\textgreater{}\&}\NormalTok{ particles}\OperatorTok{,} 
+                           \BuiltInTok{std::}\NormalTok{vector}\OperatorTok{\textless{}}\DataTypeTok{float}\OperatorTok{\textgreater{}\&}\NormalTok{ curve}\OperatorTok{,} 
+                           \BuiltInTok{std::}\NormalTok{vector}\OperatorTok{\textless{}}\DataTypeTok{float}\OperatorTok{\textgreater{}\&}\NormalTok{ distanceBins}\OperatorTok{)} \OperatorTok{\{}
+    \AttributeTok{const} \DataTypeTok{int}\NormalTok{ numBins }\OperatorTok{=} \DecValTok{30}\OperatorTok{;}
+\NormalTok{    curve}\OperatorTok{.}\NormalTok{resize}\OperatorTok{(}\NormalTok{numBins}\OperatorTok{,} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{);}
+\NormalTok{    distanceBins}\OperatorTok{.}\NormalTok{resize}\OperatorTok{(}\NormalTok{numBins}\OperatorTok{,} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{);}
+    \BuiltInTok{std::}\NormalTok{vector}\OperatorTok{\textless{}}\DataTypeTok{int}\OperatorTok{\textgreater{}}\NormalTok{ counts}\OperatorTok{(}\NormalTok{numBins}\OperatorTok{,} \DecValTok{0}\OperatorTok{);}
+    \BuiltInTok{std::}\NormalTok{vector}\OperatorTok{\textless{}}\DataTypeTok{float}\OperatorTok{\textgreater{}}\NormalTok{ binRadii}\OperatorTok{(}\NormalTok{numBins}\OperatorTok{,} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{);}
+    
+    \CommentTok{// Encontrar radio máximo}
+    \DataTypeTok{float}\NormalTok{ maxRadius }\OperatorTok{=} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{;}
+    \ControlFlowTok{for} \OperatorTok{(}\AttributeTok{const} \KeywordTok{auto}\OperatorTok{\&}\NormalTok{ p }\OperatorTok{:}\NormalTok{ particles}\OperatorTok{)} \OperatorTok{\{}
+\NormalTok{        glm}\OperatorTok{::}\NormalTok{vec3 pos}\OperatorTok{(}\NormalTok{p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{x}\OperatorTok{,}\NormalTok{ p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{y}\OperatorTok{,}\NormalTok{ p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{z}\OperatorTok{);}
+        \DataTypeTok{float}\NormalTok{ r }\OperatorTok{=}\NormalTok{ glm}\OperatorTok{::}\NormalTok{length}\OperatorTok{(}\NormalTok{pos}\OperatorTok{);}
+        \ControlFlowTok{if} \OperatorTok{(}\NormalTok{r }\OperatorTok{\textgreater{}}\NormalTok{ maxRadius}\OperatorTok{)}\NormalTok{ maxRadius }\OperatorTok{=}\NormalTok{ r}\OperatorTok{;}
+    \OperatorTok{\}}
+    
+    \DataTypeTok{float}\NormalTok{ binSize }\OperatorTok{=}\NormalTok{ maxRadius }\OperatorTok{/}\NormalTok{ numBins}\OperatorTok{;}
+    
+    \CommentTok{// Agrupar partículas en bins radiales}
+    \ControlFlowTok{for} \OperatorTok{(}\AttributeTok{const} \KeywordTok{auto}\OperatorTok{\&}\NormalTok{ p }\OperatorTok{:}\NormalTok{ particles}\OperatorTok{)} \OperatorTok{\{}
+\NormalTok{        glm}\OperatorTok{::}\NormalTok{vec3 pos}\OperatorTok{(}\NormalTok{p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{x}\OperatorTok{,}\NormalTok{ p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{y}\OperatorTok{,}\NormalTok{ p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{z}\OperatorTok{);}
+        \DataTypeTok{float}\NormalTok{ r }\OperatorTok{=}\NormalTok{ glm}\OperatorTok{::}\NormalTok{length}\OperatorTok{(}\NormalTok{pos}\OperatorTok{);}
+        \DataTypeTok{int}\NormalTok{ bin }\OperatorTok{=} \BuiltInTok{std::}\NormalTok{min}\OperatorTok{(}\NormalTok{numBins }\OperatorTok{{-}} \DecValTok{1}\OperatorTok{,} \OperatorTok{(}\DataTypeTok{int}\OperatorTok{)(}\NormalTok{r }\OperatorTok{/}\NormalTok{ binSize}\OperatorTok{));}
+        
+        \ControlFlowTok{if} \OperatorTok{(}\NormalTok{bin }\OperatorTok{\textgreater{}=} \DecValTok{0} \OperatorTok{\&\&}\NormalTok{ bin }\OperatorTok{\textless{}}\NormalTok{ numBins}\OperatorTok{)} \OperatorTok{\{}
+\NormalTok{            glm}\OperatorTok{::}\NormalTok{vec3 vel}\OperatorTok{(}\NormalTok{p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{x}\OperatorTok{,}\NormalTok{ p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{y}\OperatorTok{,}\NormalTok{ p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{z}\OperatorTok{);}
+            \DataTypeTok{float}\NormalTok{ speed }\OperatorTok{=}\NormalTok{ glm}\OperatorTok{::}\NormalTok{length}\OperatorTok{(}\NormalTok{vel}\OperatorTok{);}
+\NormalTok{            curve}\OperatorTok{[}\NormalTok{bin}\OperatorTok{]} \OperatorTok{+=}\NormalTok{ speed}\OperatorTok{;}
+\NormalTok{            binRadii}\OperatorTok{[}\NormalTok{bin}\OperatorTok{]} \OperatorTok{+=}\NormalTok{ r}\OperatorTok{;}
+\NormalTok{            counts}\OperatorTok{[}\NormalTok{bin}\OperatorTok{]++;}
+        \OperatorTok{\}}
+    \OperatorTok{\}}
+    
+    \CommentTok{// Promediar por bin}
+    \ControlFlowTok{for} \OperatorTok{(}\DataTypeTok{size\_t}\NormalTok{ i }\OperatorTok{=} \DecValTok{0}\OperatorTok{;}\NormalTok{ i }\OperatorTok{\textless{}}\NormalTok{ curve}\OperatorTok{.}\NormalTok{size}\OperatorTok{();}\NormalTok{ i}\OperatorTok{++)} \OperatorTok{\{}
+        \ControlFlowTok{if} \OperatorTok{(}\NormalTok{counts}\OperatorTok{[}\NormalTok{i}\OperatorTok{]} \OperatorTok{\textgreater{}} \DecValTok{0}\OperatorTok{)} \OperatorTok{\{}
+\NormalTok{            curve}\OperatorTok{[}\NormalTok{i}\OperatorTok{]} \OperatorTok{/=}\NormalTok{ counts}\OperatorTok{[}\NormalTok{i}\OperatorTok{];}
+\NormalTok{            distanceBins}\OperatorTok{[}\NormalTok{i}\OperatorTok{]} \OperatorTok{=}\NormalTok{ binRadii}\OperatorTok{[}\NormalTok{i}\OperatorTok{]} \OperatorTok{/}\NormalTok{ counts}\OperatorTok{[}\NormalTok{i}\OperatorTok{];}
+        \OperatorTok{\}}
+    \OperatorTok{\}}
+\OperatorTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Características esperadas:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Sin materia oscura}:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Velocidad decrece como (v \propto r\^{}\{-1/2\}) (comportamiento
+    kepleriano)
+  \item
+    Refleja que la masa encerrada se concentra en el centro
+  \end{itemize}
+\item
+  \textbf{Con materia oscura}:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    Velocidad se mantiene aproximadamente constante (curva plana) a
+    grandes distancias
+  \item
+    Indica masa adicional distribuida en un halo extendido
+  \end{itemize}
+\end{itemize}
+
+\subsubsection{8.4 Dispersión de
+Velocidades}\label{dispersiuxf3n-de-velocidades-1}
+
+La dispersión de velocidades indica la ``temperatura'' cinética del
+sistema y mide cuán dispersas están las velocidades de las partículas.
+
+\textbf{Cálculo:}
+
+\[ \sigma_v =
+\sqrt{\frac{1}{M_{\text{total}}} \sum_{i} m_i |\vec{v}_i - \vec{v}_{\text{CM}}|^2}
+\]
+
+donde \(\vec{v}_{\text{CM}}\) es la velocidad del centro de masa.
+
+\textbf{Implementación:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\DataTypeTok{float}\NormalTok{ calculateVelocityDispersion}\OperatorTok{(}\AttributeTok{const} \BuiltInTok{std::}\NormalTok{vector}\OperatorTok{\textless{}}\NormalTok{Particle}\OperatorTok{\textgreater{}\&}\NormalTok{ particles}\OperatorTok{)} \OperatorTok{\{}
+    \CommentTok{// Calcular velocidad promedio (centro de masa)}
+\NormalTok{    glm}\OperatorTok{::}\NormalTok{vec3 avgVel}\OperatorTok{(}\FloatTok{0.0}\BuiltInTok{f}\OperatorTok{);}
+    \DataTypeTok{float}\NormalTok{ totalMass }\OperatorTok{=} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{;}
+    
+    \ControlFlowTok{for} \OperatorTok{(}\AttributeTok{const} \KeywordTok{auto}\OperatorTok{\&}\NormalTok{ p }\OperatorTok{:}\NormalTok{ particles}\OperatorTok{)} \OperatorTok{\{}
+        \DataTypeTok{float}\NormalTok{ mass }\OperatorTok{=}\NormalTok{ p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{w}\OperatorTok{;}
+\NormalTok{        glm}\OperatorTok{::}\NormalTok{vec3 vel}\OperatorTok{(}\NormalTok{p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{x}\OperatorTok{,}\NormalTok{ p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{y}\OperatorTok{,}\NormalTok{ p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{z}\OperatorTok{);}
+\NormalTok{        avgVel }\OperatorTok{+=}\NormalTok{ mass }\OperatorTok{*}\NormalTok{ vel}\OperatorTok{;}
+\NormalTok{        totalMass }\OperatorTok{+=}\NormalTok{ mass}\OperatorTok{;}
+    \OperatorTok{\}}
+    
+    \ControlFlowTok{if} \OperatorTok{(}\NormalTok{totalMass }\OperatorTok{\textgreater{}} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{)} \OperatorTok{\{}
+\NormalTok{        avgVel }\OperatorTok{/=}\NormalTok{ totalMass}\OperatorTok{;}
+    \OperatorTok{\}}
+    
+    \CommentTok{// Calcular varianza}
+    \DataTypeTok{float}\NormalTok{ variance }\OperatorTok{=} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{;}
+    \ControlFlowTok{for} \OperatorTok{(}\AttributeTok{const} \KeywordTok{auto}\OperatorTok{\&}\NormalTok{ p }\OperatorTok{:}\NormalTok{ particles}\OperatorTok{)} \OperatorTok{\{}
+\NormalTok{        glm}\OperatorTok{::}\NormalTok{vec3 vel}\OperatorTok{(}\NormalTok{p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{x}\OperatorTok{,}\NormalTok{ p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{y}\OperatorTok{,}\NormalTok{ p}\OperatorTok{.}\NormalTok{vel}\OperatorTok{.}\NormalTok{z}\OperatorTok{);}
+\NormalTok{        glm}\OperatorTok{::}\NormalTok{vec3 diff }\OperatorTok{=}\NormalTok{ vel }\OperatorTok{{-}}\NormalTok{ avgVel}\OperatorTok{;}
+\NormalTok{        variance }\OperatorTok{+=}\NormalTok{ p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{w }\OperatorTok{*}\NormalTok{ glm}\OperatorTok{::}\NormalTok{dot}\OperatorTok{(}\NormalTok{diff}\OperatorTok{,}\NormalTok{ diff}\OperatorTok{);}
+    \OperatorTok{\}}
+    
+    \ControlFlowTok{if} \OperatorTok{(}\NormalTok{totalMass }\OperatorTok{\textgreater{}} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{)} \OperatorTok{\{}
+\NormalTok{        variance }\OperatorTok{/=}\NormalTok{ totalMass}\OperatorTok{;}
+    \OperatorTok{\}}
+    
+    \ControlFlowTok{return}\NormalTok{ sqrt}\OperatorTok{(}\NormalTok{variance}\OperatorTok{);}
+\OperatorTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Interpretación:} - \textbf{Baja dispersión}: Sistema ``frío'',
+partículas con velocidades similares (disco ordenado) - \textbf{Alta
+dispersión}: Sistema ``caliente'', partículas con velocidades muy
+diferentes (disco turbulento o sistema en colapso)
+
+\subsubsection{8.5 Centro de Masa}\label{centro-de-masa}
+
+El centro de masa debe permanecer fijo (o moverse con velocidad
+constante) en un sistema aislado, proporcionando una validación
+adicional.
+
+\textbf{Cálculo:}
+
+\[ \vec{r}_{\text{CM}} = \frac{1}{M_{\text{total}}} \sum_{i}
+m_i \vec{r}_i \]
+
+\textbf{Implementación:}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{glm}\OperatorTok{::}\NormalTok{vec3 calculateCenterOfMass}\OperatorTok{(}\AttributeTok{const} \BuiltInTok{std::}\NormalTok{vector}\OperatorTok{\textless{}}\NormalTok{Particle}\OperatorTok{\textgreater{}\&}\NormalTok{ particles}\OperatorTok{)} \OperatorTok{\{}
+\NormalTok{    glm}\OperatorTok{::}\NormalTok{vec3 com}\OperatorTok{(}\FloatTok{0.0}\BuiltInTok{f}\OperatorTok{);}
+    \DataTypeTok{float}\NormalTok{ totalMass }\OperatorTok{=} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{;}
+    
+    \ControlFlowTok{for} \OperatorTok{(}\AttributeTok{const} \KeywordTok{auto}\OperatorTok{\&}\NormalTok{ p }\OperatorTok{:}\NormalTok{ particles}\OperatorTok{)} \OperatorTok{\{}
+        \DataTypeTok{float}\NormalTok{ mass }\OperatorTok{=}\NormalTok{ p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{w}\OperatorTok{;}
+\NormalTok{        glm}\OperatorTok{::}\NormalTok{vec3 pos}\OperatorTok{(}\NormalTok{p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{x}\OperatorTok{,}\NormalTok{ p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{y}\OperatorTok{,}\NormalTok{ p}\OperatorTok{.}\NormalTok{pos}\OperatorTok{.}\NormalTok{z}\OperatorTok{);}
+\NormalTok{        com }\OperatorTok{+=}\NormalTok{ mass }\OperatorTok{*}\NormalTok{ pos}\OperatorTok{;}
+\NormalTok{        totalMass }\OperatorTok{+=}\NormalTok{ mass}\OperatorTok{;}
+    \OperatorTok{\}}
+    
+    \ControlFlowTok{if} \OperatorTok{(}\NormalTok{totalMass }\OperatorTok{\textgreater{}} \FloatTok{0.0}\BuiltInTok{f}\OperatorTok{)} \OperatorTok{\{}
+\NormalTok{        com }\OperatorTok{/=}\NormalTok{ totalMass}\OperatorTok{;}
+    \OperatorTok{\}}
+    \ControlFlowTok{return}\NormalTok{ com}\OperatorTok{;}
+\OperatorTok{\}}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Validación:} - El centro de masa debe permanecer aproximadamente
+fijo - Desviaciones grandes indican errores numéricos o problemas de
+inicialización - La trayectoria del centro de masa se monitorea en
+tiempo real en la UI
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{9. Resultados y
+Validación}\label{resultados-y-validaciuxf3n}
+
+\subsubsection{9.1 Rendimiento}\label{rendimiento}
+
+\textbf{Configuración de prueba:} - GPU: NVIDIA (100,000 partículas) /
+Integrada (50,000 partículas) - Resolución: 1920x1080 - OpenGL 4.3+
+
+\textbf{Resultados:} - \textbf{FPS}: ≥60 FPS con 50,000 partículas -
+\textbf{Tiempo por paso}: \textasciitilde16 ms (incluyendo renderizado)
+- \textbf{Throughput}: \textasciitilde3×10⁶ interacciones/segundo
+
+\subsubsection{9.2 Precisión Numérica}\label{precisiuxf3n-numuxe9rica}
+
+\textbf{Conservación de energía:} - Error típico: 1-3\% en 1000 pasos
+temporales - Depende de: \texttt{dt}, \texttt{softening}, número de
+partículas
+
+\textbf{Estabilidad:} - Sistema estable con \texttt{dt\ =\ 0.005} y
+\texttt{softening\ =\ 10.0} - Sin divergencias numéricas observadas
+
+\subsubsection{9.3 Validación Física}\label{validaciuxf3n-fuxedsica}
+
+\textbf{Estructuras observadas:} - Disco galáctico con distribución
+exponencial - Núcleo central denso (agujero negro) - Rotación coherente
+del disco
+
+\textbf{Curvas de rotación:} - Sin materia oscura: Comportamiento
+kepleriano observado - Con materia oscura: Curva plana a grandes
+distancias
+
+\subsubsection{9.4 Limitaciones}\label{limitaciones}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Número de partículas}: Limitado por memoria GPU
+  (\textasciitilde100,000 en GPUs modernas)
+\item
+  \textbf{Precisión temporal}: Método de primer orden (Euler)
+\item
+  \textbf{Softening}: Introduce error sistemático a distancias pequeñas
+\item
+  \textbf{Materia oscura}: Modelo simplificado (no incluye efectos de
+  formación)
+\end{enumerate}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{10. Referencias}\label{referencias}
+
+\subsubsection{10.1 Referencias Teóricas}\label{referencias-teuxf3ricas}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  \textbf{Binney, J., \& Tremaine, S.} (2008). \emph{Galactic Dynamics}
+  (2nd ed.). Princeton University Press.
+\item
+  \textbf{Navarro, J. F., Frenk, C. S., \& White, S. D. M.} (1996). The
+  Structure of Cold Dark Matter Halos. \emph{The Astrophysical Journal},
+  462, 563-575.
+\item
+  \textbf{Springel, V.} (2005). The cosmological simulation code
+  GADGET-2. \emph{Monthly Notices of the Royal Astronomical Society},
+  364(4), 1105-1134.
+\item
+  \textbf{Hernquist, L.} (1993). An Analytical Model for Spherical
+  Galaxies and Bulges. \emph{The Astrophysical Journal}, 356, 359-364.
+\end{enumerate}
+
+\subsubsection{10.2 Referencias Técnicas}\label{referencias-tuxe9cnicas}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\setcounter{enumi}{4}
+\item
+  \textbf{OpenGL Architecture Review Board.} (2012). \emph{OpenGL 4.3
+  Specification}. Khronos Group.
+\item
+  \textbf{NVIDIA Corporation.} (2020). \emph{CUDA C++ Programming
+  Guide}. NVIDIA Developer Documentation.
+\item
+  \textbf{Press, W. H., Teukolsky, S. A., Vetterling, W. T., \&
+  Flannery, B. P.} (2007). \emph{Numerical Recipes: The Art of
+  Scientific Computing} (3rd ed.). Cambridge University Press.
+\end{enumerate}
+
+\subsubsection{10.3 Software y
+Bibliotecas}\label{software-y-bibliotecas}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\setcounter{enumi}{7}
+\item
+  \textbf{GLFW} - Multi-platform library for OpenGL, OpenGL ES and
+  Vulkan. https://www.glfw.org/
+\item
+  \textbf{GLAD} - Multi-Language GL/GLES/EGL/GLX/WGL Loader-Generator.
+  https://glad.dav1d.de/
+\item
+  \textbf{GLM} - OpenGL Mathematics. https://github.com/g-truc/glm
+\item
+  \textbf{Dear ImGui} - Immediate Mode Graphical User interface.
+  https://github.com/ocornut/imgui
+\item
+  \textbf{ImPlot} - Immediate Mode Plotting.
+  https://github.com/epezent/implot
+\end{enumerate}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{Apéndices}\label{apuxe9ndices}
+
+\subsubsection{Apéndice A: Parámetros
+Recomendados}\label{apuxe9ndice-a-paruxe1metros-recomendados}
+
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+Parámetro & Valor Recomendado & Rango & Descripción \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{dt} & 0.005 & 0.001 - 0.1 & Paso de tiempo \\
+\texttt{softening} & 10.0 & 1.0 - 50.0 & Suavizado gravitacional \\
+\texttt{gravity} & 1.0 & 0.1 - 5.0 & Constante gravitacional \\
+\texttt{darkMatterMass} & 50000.0 & 10000 - 200000 & Masa del halo DM \\
+\texttt{darkMatterScaleRadius} & 500.0 & 100 - 2000 & Radio de escala
+NFW \\
+\end{longtable}
+
+\subsubsection{Apéndice B: Fórmulas Clave de Mecánica
+Traslacional}\label{apuxe9ndice-b-fuxf3rmulas-clave-de-mecuxe1nica-traslacional}
+
+\paragraph{B.1 Leyes Fundamentales}\label{b.1-leyes-fundamentales}
+
+\textbf{Ley de Gravitación Universal:} \[ \vec{F}_{12} = -G
+\frac{m_1 m_2}{r^2} \hat{r}_{12} \]
+
+\textbf{Segunda Ley de Newton:} \[ \vec{F} = m \vec{a} = m
+\frac{d\vec{v}}{dt} = m \frac{d^2\vec{r}}{dt^2} \]
+
+\textbf{Aceleración gravitacional (con softening):} \[ \vec{a}_i =
+\sum_{j \neq i} \frac{G m_j}{(r_{ij}^2 + \epsilon^2)^{3/2}}
+(\vec{r}_j - \vec{r}_i) \]
+
+\paragraph{B.2 Ecuaciones de Movimiento
+Traslacional}\label{b.2-ecuaciones-de-movimiento-traslacional}
+
+\textbf{Definición de velocidad:} \[ \vec{v} = \frac{d\vec{r}}{dt} \]
+
+\textbf{Ecuación de velocidad (Segunda Ley):} \[ \frac{d\vec{v}}{dt} =
+\vec{a} = \frac{\vec{F}}{m} \]
+
+\textbf{Sistema de ecuaciones diferenciales:} \[
+
+\begin{cases}
+\frac{d\vec{r}_i}{dt} = \vec{v}_i \\
+\frac{d\vec{v}_i}{dt} = \sum_{j \neq i} \frac{G m_j}{r_{ij}^3} (\vec{r}_j - \vec{r}_i)
+\end{cases}
+
+\]
+
+\paragraph{B.3 Integración Numérica (Euler
+Semi-Implícito)}\label{b.3-integraciuxf3n-numuxe9rica-euler-semi-impluxedcito}
+
+\textbf{Actualización de velocidad:} \[ \vec{v}_{n+1} = \vec{v}_n +
+\vec{a}_n \Delta t \]
+
+\textbf{Actualización de posición:} \[ \vec{r}_{n+1} =
+\vec{r}_n + \vec{v}_{n+1} \Delta t \]
+
+\paragraph{B.4 Energía y Momento}\label{b.4-energuxeda-y-momento}
+
+\textbf{Energía cinética:} \[ E_{\text{cin}} = \frac{1}{2} m v^2
+= \sum_i \frac{1}{2} m_i |\vec{v}_i|^2 \]
+
+\textbf{Energía potencial gravitacional:} \[ U =
+-\sum_{i<j} \frac{G m_i m_j}{r_{ij}} \]
+
+\textbf{Energía total:} \[ E_{\text{total}} = E_{\text{cin}} + U
+\]
+
+\textbf{Momento lineal:} \[ \vec{p} = m \vec{v} \]
+
+\textbf{Momento angular:} \[ \vec{L} = \vec{r} \times \vec{p} = m
+(\vec{r} \times \vec{v}) \]
+
+\paragraph{B.5 Velocidades Orbitales}\label{b.5-velocidades-orbitales}
+
+\textbf{Velocidad circular (equilibrio):} \[ v_{\text{circ}} =
+\sqrt{\frac{G M_{\text{enc}}(r)}{r}} \]
+
+donde \(M_{\text{enc}}(r)\) es la masa encerrada dentro del radio \(r\).
+
+\paragraph{B.6 Materia Oscura}\label{b.6-materia-oscura}
+
+\textbf{Masa encerrada NFW (aproximada):} \[ M_{\text{enc,DM}}(r) =
+M_{\text{DM}} \frac{(r/r_s)^2}{(1 + r/r_s)^2} \]
+
+\textbf{Fuerza del halo de materia oscura:} \[ \vec{F}_{\text{DM}} =
+-\frac{G M_{\text{enc,DM}}(r)}{r^2 + \epsilon^2} \hat{r} \]
+
+\subsubsection{Apéndice C: Glosario}\label{apuxe9ndice-c-glosario}
+
+\paragraph{C.1 Términos de Mecánica
+Traslacional}\label{c.1-tuxe9rminos-de-mecuxe1nica-traslacional}
+
+\begin{itemize}
+\item
+  \textbf{Mecánica Traslacional}: Estudio del movimiento de objetos en
+  el espacio sin considerar rotación. Se basa en las leyes de Newton
+  para describir cómo las fuerzas afectan el movimiento de traslación.
+\item
+  \textbf{Ley de Gravitación Universal}: Ley física que describe la
+  fuerza de atracción entre dos masas. Establece que la fuerza es
+  proporcional al producto de las masas e inversamente proporcional al
+  cuadrado de la distancia.
+\item
+  \textbf{Segunda Ley de Newton}: Establece que la aceleración de un
+  objeto es directamente proporcional a la fuerza neta aplicada e
+  inversamente proporcional a su masa: (\vec{F} = m\vec{a}).
+\item
+  \textbf{Ecuaciones de Movimiento}: Sistema de ecuaciones diferenciales
+  que describen la evolución temporal de posición y velocidad de un
+  sistema físico.
+\item
+  \textbf{Integración Numérica}: Métodos computacionales para resolver
+  ecuaciones diferenciales aproximando la solución mediante pasos
+  discretos de tiempo.
+\end{itemize}
+
+\paragraph{C.2 Términos
+Computacionales}\label{c.2-tuxe9rminos-computacionales}
+
+\begin{itemize}
+\item
+  \textbf{N-Body}: Problema de múltiples cuerpos interactuando
+  gravitacionalmente. Requiere calcular todas las interacciones entre
+  pares de partículas.
+\item
+  \textbf{Compute Shader}: Programa ejecutado en GPU para procesamiento
+  paralelo masivo. Permite ejecutar miles de hilos simultáneamente.
+\item
+  \textbf{SSBO}: Shader Storage Buffer Object, buffer de memoria GPU de
+  gran tamaño que permite lectura/escritura desde shaders.
+\item
+  \textbf{Tiling}: Técnica de optimización que divide datos en bloques
+  (baldosas) para mejorar el uso de memoria compartida en GPU.
+\item
+  \textbf{Softening}: Parámetro que suaviza el potencial gravitacional a
+  distancias pequeñas, evitando singularidades numéricas cuando (r
+  \to 0).
+\item
+  \textbf{Symplectic}: Método de integración que conserva propiedades
+  geométricas del sistema hamiltoniano, mejorando la conservación de
+  energía.
+\end{itemize}
+
+\paragraph{C.3 Términos
+Astrofísicos}\label{c.3-tuxe9rminos-astrofuxedsicos}
+
+\begin{itemize}
+\item
+  \textbf{NFW}: Perfil Navarro-Frenk-White de materia oscura. Modelo
+  empírico que describe la distribución de densidad de halos de materia
+  oscura.
+\item
+  \textbf{Curva de Rotación}: Gráfica que muestra la velocidad orbital
+  de estrellas en función de la distancia al centro galáctico. Las
+  curvas planas indican presencia de materia oscura.
+\item
+  \textbf{Halo de Materia Oscura}: Región esférica de materia oscura que
+  envuelve las galaxias, proporcionando la masa adicional necesaria para
+  explicar las curvas de rotación observadas.
+\end{itemize}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\textbf{Fin del Documento}
